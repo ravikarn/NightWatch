@@ -112,7 +112,7 @@
             <div id="special-fields" class="mb-5 hidden bg-purple-50 dark:bg-purple-900/20 p-3 rounded-md border border-purple-100 dark:border-purple-800 transition-colors">
                 <label class="block text-sm font-bold text-purple-800 dark:text-purple-300 mb-1">Preferred Slots (Mandatory)</label>
                 <p class="text-xs font-semibold text-purple-600 dark:text-purple-400 mb-2">Single click to select. Double click to deselect.<br/>(Max 4 continuous slots permitted)</p>
-                <select multiple id="preferred-slots" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-white-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-purple-500 mb-3 transition-colors"></select>
+                <select multiple id="preferred-slots" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-purple-500 mb-3 transition-colors"></select>
                 
                 <label class="block text-sm font-bold text-purple-800 dark:text-purple-300 mb-1">Position Intended</label>
                 <select id="preferred-position" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-purple-500 transition-colors cursor-pointer">
@@ -227,10 +227,11 @@
             setupCustomSelect('preferred-slots', true);
         }
 
-        // PRE-LOAD THE LOW-MANPOWER 8 SAMPLE (A-D First Half, F-I Second Half - Exposes Combined Logic)
+        // PRE-LOAD THE LOW-MANPOWER MERGED SAMPLE 
+        // ATCO 'A' is First Half TSO, but also has a Special Duty assigned to CLD for the first 1 hour (slots 0,1)
         if (atcos.length === 0) {
             const sampleSet = [
-                { name: 'A', cat: 'firstHalf', tso: true },
+                { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
                 { name: 'B', cat: 'firstHalf', tso: false },
                 { name: 'C', cat: 'firstHalf', tso: false },
                 { name: 'D', cat: 'firstHalf', tso: false },
@@ -246,7 +247,9 @@
                     name: s.name,
                     category: s.cat,
                     isTso: s.tso,
-                    avoidSlots: [], preferredSlots: [], preferredPosition: null,
+                    avoidSlots: [], 
+                    preferredSlots: s.pref || [], 
+                    preferredPosition: s.pos || null,
                     minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
                 });
             });
@@ -363,11 +366,28 @@
             isTso = document.getElementById('primary-tso').checked;
         }
 
-        atcos.push({
-            id: Date.now().toString() + Math.random().toString(),
-            name, category, isTso, avoidSlots, preferredSlots, preferredPosition,
-            minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
-        });
+        // --- IDENTITY MERGE LOGIC ---
+        // Treat employees matching the same name as a single entity and combine parameters
+        let existingAtco = atcos.find(a => a.name === name);
+        
+        if (existingAtco) {
+            if (isSpecial) {
+                // Merge special slots into existing regular/special employee
+                existingAtco.preferredSlots = [...new Set([...existingAtco.preferredSlots, ...preferredSlots])].sort((a,b)=>a-b);
+                existingAtco.preferredPosition = preferredPosition;
+            } else {
+                // Merge regular shift data into existing special/regular employee
+                existingAtco.category = category;
+                existingAtco.isTso = isTso;
+                existingAtco.avoidSlots = [...new Set([...existingAtco.avoidSlots, ...avoidSlots])].sort((a,b)=>a-b);
+            }
+        } else {
+            atcos.push({
+                id: Date.now().toString() + Math.random().toString(),
+                name, category, isTso, avoidSlots, preferredSlots, preferredPosition,
+                minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
+            });
+        }
 
         nameInput.value = '';
         Array.from(document.getElementById('avoid-slots').options).forEach(opt => opt.selected = false);
@@ -400,20 +420,30 @@
         } else {
             emptyState.classList.add('hidden');
             atcos.forEach(atco => {
-                let badge = atco.category === 'special' ? 
-                    '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">Special</span>' : 
-                    `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${atco.category === 'firstHalf' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'}">${atco.category === 'firstHalf' ? 'First Half' : 'Second Half'}</span>`;
+                
+                // Construct Badge display allowing mixed categories
+                let badge = '';
+                if (atco.category === 'special') {
+                    badge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">Special</span>';
+                } else {
+                    badge = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${atco.category === 'firstHalf' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'}">${atco.category === 'firstHalf' ? 'First Half' : 'Second Half'}</span>`;
+                    if (atco.preferredSlots.length > 0) {
+                        badge += ' <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 ml-1">Special</span>';
+                    }
+                }
                 
                 let tsoBadge = atco.isTso ? '<span class="text-green-600 font-bold">✓</span>' : '<span class="text-gray-400 dark:text-gray-600 font-bold">-</span>';
                 
-                let slotsStr = '', slotsClass = '';
-                if (atco.category === 'special') {
-                    slotsStr = atco.preferredSlots.length > 0 ? `${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}` : '-';
-                    slotsClass = atco.preferredSlots.length > 0 ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-600 font-bold';
-                } else {
-                    slotsStr = atco.avoidSlots.length > 0 ? atco.avoidSlots.join(', ') : '-';
-                    slotsClass = atco.avoidSlots.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-gray-600 font-bold';
-                }
+                // Construct slots view
+                let slotsStrArr = [];
+                if (atco.preferredSlots.length > 0) slotsStrArr.push(`Pref ${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}`);
+                if (atco.avoidSlots.length > 0) slotsStrArr.push(`Avoid: ${atco.avoidSlots.join(', ')}`);
+                
+                let slotsStr = slotsStrArr.length > 0 ? slotsStrArr.join(' | ') : '-';
+                let slotsClass = 'text-gray-400 dark:text-gray-600 font-bold';
+                if (atco.preferredSlots.length > 0 && atco.avoidSlots.length > 0) slotsClass = 'text-indigo-600 dark:text-indigo-400';
+                else if (atco.preferredSlots.length > 0) slotsClass = 'text-green-600 dark:text-green-400';
+                else if (atco.avoidSlots.length > 0) slotsClass = 'text-red-600 dark:text-red-400';
                 
                 let slotsDisplay = `<span class="font-semibold text-xs block truncate w-full ${slotsClass}" title="${slotsStr}">${slotsStr}</span>`;
                 let actionButtons = `<button onclick="removeATCO('${atco.id}')" class="text-red-600 dark:text-red-400 font-bold hover:underline mr-4 focus:outline-none cursor-pointer">Remove</button>`;
@@ -470,8 +500,9 @@
             // If 3 or fewer non-TSO operators are available, we must structurally combine SMC and CLD
             let combineSmcCld = activeNonTso <= 3;
             
-            // 1. Process Special ATCOs first
-            let specialCandidates = atcos.filter(a => a.category === 'special' && a.preferredSlots.includes(slot));
+            // 1. Process Special ATCOs first 
+            // (Merged ATCOs will be injected here if they have preferred slots mapped to this interval)
+            let specialCandidates = atcos.filter(a => a.preferredSlots.includes(slot));
             specialCandidates.forEach(sp => {
                 if (POSITIONS.includes(sp.preferredPosition) && sp.preferredPosition !== 'TSO') {
                     rosterGrid[slot][sp.preferredPosition] = sp;
@@ -501,8 +532,11 @@
                     continue;
                 }
 
+                // Filter out purely "special" category ATCOs, but KEEP merged ATCOs in the regular pool
                 let pool = atcos.filter(a => a.category !== 'special');
                 let assignedThisSlot = Object.values(rosterGrid[slot]).filter(v => v !== null && !v.isDummy);
+                
+                // If a merged ATCO was already assigned their special duty above, they get filtered out here
                 pool = pool.filter(a => !assignedThisSlot.includes(a));
 
                 if (pos === 'TSO') pool = pool.filter(a => a.isTso);
@@ -741,7 +775,16 @@
         let finalY = doc.lastAutoTable.finalY + 10;
         doc.setFontSize(14); doc.setTextColor(0); doc.text("ATCO Deployment Summary", 14, finalY);
         
-        let summaryBody = atcos.map(a => [a.name, a.category === 'firstHalf' ? 'FIRST HALF' : a.category === 'secondHalf' ? 'SECOND HALF' : 'SPECIAL', `${a.minsWorked} mins`, a.workedBlocks.map(b => `${b.pos} (${b.start}-${b.end})`).join(', ') || "No duties assigned"]);
+        let summaryBody = atcos.map(a => {
+            let catText = a.category === 'firstHalf' ? 'FIRST HALF' : a.category === 'secondHalf' ? 'SECOND HALF' : 'SPECIAL';
+            if (a.category !== 'special' && a.preferredSlots.length > 0) catText += ' + SPECIAL';
+            return [
+                a.name, 
+                catText, 
+                `${a.minsWorked} mins`, 
+                a.workedBlocks.map(b => `${b.pos} (${b.start}-${b.end})`).join(', ') || "No duties assigned"
+            ];
+        });
 
         doc.autoTable({ startY: finalY + 5, head: [['ATCO Name', 'Category', 'Total Load', 'Assigned Blocks']], body: summaryBody, theme: 'striped', styles: { fontSize: 8, cellPadding: 2 }, headStyles: { fillColor: [70, 70, 100] } });
         doc.save('ATCO_Duty_Roster.pdf');
