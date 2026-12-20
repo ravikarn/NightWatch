@@ -10,7 +10,9 @@
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config = { darkMode: 'class' };</script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+    </script>
     
     <!-- jsPDF & AutoTable -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -23,22 +25,32 @@
     </style>
 
     <script>
-        (() => {
-            let saved = null;
-            try { saved = localStorage.getItem('theme'); } catch {}
-            const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-            document.documentElement.classList.toggle('dark', saved === 'dark' || (!saved && prefersDark));
-        })();
+        function getTheme() {
+            try { return localStorage.getItem('theme'); } catch (e) { return null; }
+        }
+        function setTheme(theme) {
+            try { localStorage.setItem('theme', theme); } catch (e) {}
+        }
+
+        const savedTheme = getTheme();
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
 
         function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch {}
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            setTheme(isDark ? 'dark' : 'light');
         }
     </script>
 </head>
 <body class="bg-gray-100 dark:bg-gray-900 min-h-screen font-sans transition-colors duration-200">
 
-<button onclick="toggleTheme()" aria-label="Toggle Theme" class="absolute top-4 right-4 z-50 p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors focus:outline-none shadow-sm cursor-pointer">
+<button onclick="toggleTheme()" class="absolute top-4 right-4 z-50 p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors focus:outline-none shadow-sm cursor-pointer">
     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
     </svg>
@@ -48,6 +60,7 @@
 </button>
 
 <div class="max-w-7xl mx-auto px-4 py-8">
+    
     <div class="text-center mb-8">
         <div class="text-7xl mb-4 select-none drop-shadow-md">🦉</div>
         <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight transition-colors">Night's Watch Dynamic Planner</h1>
@@ -55,6 +68,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+        
         <!-- Input Form -->
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-200 dark:border-gray-700 transition-colors">
             <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 border-b border-gray-200 dark:border-gray-700 pb-2">Add ATCO</h2>
@@ -84,8 +98,8 @@
 
             <div class="mb-5" id="tso-checkbox-container">
                 <label class="inline-flex items-center bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-md border border-blue-100 dark:border-blue-800 w-full cursor-pointer transition-colors">
-                    <input type="checkbox" id="tso-eligible" class="form-checkbox text-blue-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
-                    <span class="ml-2 text-sm font-medium text-blue-800 dark:text-blue-300">TSO Eligible</span>
+                    <input type="checkbox" id="primary-tso" onchange="handleTsoChange()" class="form-checkbox text-blue-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
+                    <span class="ml-2 text-sm font-medium text-blue-800 dark:text-blue-300">Assign as Primary TSO</span>
                 </label>
             </div>
 
@@ -128,7 +142,9 @@
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-2/12">Action</th>
                         </tr>
                     </thead>
-                    <tbody id="atco-list-body" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors"></tbody>
+                    <tbody id="atco-list-body" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors">
+                        <!-- Populated by JS -->
+                    </tbody>
                 </table>
                 <div id="empty-state" class="p-4 text-center text-gray-400 dark:text-gray-500 text-sm italic">No ATCOs added yet.</div>
             </div>
@@ -163,224 +179,224 @@
                 <thead class="bg-gray-50 dark:bg-gray-700 transition-colors">
                     <tr>
                         <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-left text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-32 bg-gray-100 dark:bg-gray-800">Time (UTC)</th>
-                        <th class="px-4 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/6">TWR</th>
-                        <th class="px-4 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/6">SMC</th>
-                        <th class="px-4 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/6">CLD</th>
-                        <th class="px-4 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider w-1/6 bg-blue-50 dark:bg-blue-900/30">TSO</th>
-                        <th class="px-4 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wider w-1/6 bg-amber-50 dark:bg-amber-900/30">AIMS Entry</th>
+                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">TWR</th>
+                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">SMC</th>
+                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">CLD</th>
+                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider w-1/5 bg-blue-50 dark:bg-blue-900/30">TSO</th>
                     </tr>
                 </thead>
-                <tbody id="roster-table-body" class="divide-y divide-gray-200 dark:divide-gray-700 transition-colors"></tbody>
+                <tbody id="roster-table-body" class="divide-y divide-gray-200 dark:divide-gray-700 transition-colors">
+                    <!-- Populated by JS -->
+                </tbody>
             </table>
         </div>
     </div>
 </div>
 
 <script>
-    // --- Constants & Pre-computed Lookups ---
-    const TOTAL_SLOTS = 24;
-    const STANDARD_POSITIONS = ['TWR', 'SMC', 'CLD'];
-    const ALL_COLUMNS = ['TWR', 'SMC', 'CLD', 'TSO', 'AIMS'];
-    const COLUMN_LABELS = ['TWR', 'SMC', 'CLD', 'TSO', 'AIMS Entry'];
-    const DUMMY_COMBINED = Object.freeze({ name: 'COMBINED', isDummy: true });
-
-    const WEIGHTS = Object.freeze({
-        CONTINUATION_BONUS: -10000,
-        STAGGER_1HR: 10500,
-        STAGGER_1_5HR: 15000,
-        STAGGER_2HR: 30000,
-        TSO_CROSS_HALF: 50000,      // Soft preference for on-half TSO before pulling off-half TSO
-        TSO_PRESERVATION: 100000,   // Prefer non-TSO staff on standard consoles when available
-        AVOID_OVERRIDE: 500000,
-        BREAK_OVERRIDE: 2000000,
-        EXHAUSTION_OVERRIDE: 5000000,
-        SEGREGATION_OVERRIDE: 10000000
-    });
-
-    const SLOT_TIMES = Array.from({ length: TOTAL_SLOTS + 1 }, (_, i) => {
-        const totalMins = 810 + (i * 30); // 13:30 UTC = 810 mins
-        const h = String(Math.floor(totalMins / 60) % 24).padStart(2, '0');
-        const m = String(totalMins % 60).padStart(2, '0');
-        return `${h}${m}`;
-    });
-
-    const SLOT_RANGES = Array.from({ length: TOTAL_SLOTS }, (_, i) => `${SLOT_TIMES[i]}-${SLOT_TIMES[i + 1]}`);
-
-    // --- State ---
+    // --- State & Constants ---
     let atcos = [];
     let rosterGrid = [];
     let generationLogs = { fallbacks: 0, details: [] };
-    let idCounter = 1;
-    const colorCache = new Map();
-
-    // --- Helpers ---
-    const $ = id => document.getElementById(id);
-
-    function getPastelRGB(str) {
-        if (colorCache.has(str)) return colorCache.get(str).rgb;
-        let hash = 0;
-        for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
-        const rgb = [
-            Math.floor((((hash & 0xFF0000) >> 16) + 255) / 2),
-            Math.floor((((hash & 0x00FF00) >> 8) + 255) / 2),
-            Math.floor(((hash & 0x0000FF) + 255) / 2)
-        ];
-        const hex = `#${rgb.map(x => x.toString(16).padStart(2, '0')).join('')}`;
-        colorCache.set(str, { rgb, hex });
-        return rgb;
+    const POSITIONS = ['TWR', 'SMC', 'CLD', 'TSO'];
+    const DUMMY_COMBINED = { name: 'COMBINED', isDummy: true }; // Special constant for SMC/CLD combination
+    
+    function getSlotTimeRaw(index) {
+        let totalMins = 13 * 60 + 30 + (index * 30);
+        let h = Math.floor(totalMins / 60) % 24;
+        let m = totalMins % 60;
+        return `${h.toString().padStart(2, '0')}${m.toString().padStart(2, '0')}`;
     }
 
-    function getColorHex(str) {
-        if (!colorCache.has(str)) getPastelRGB(str);
-        return colorCache.get(str).hex;
+    function getSlotTimeRange(index) {
+        return `${getSlotTimeRaw(index)}-${getSlotTimeRaw(index + 1)}`;
     }
 
-    function getPositionSpan(startRow, pos, target) {
-        let span = 1;
-        while (startRow + span < TOTAL_SLOTS && rosterGrid[startRow + span][pos] === target) {
-            span++;
+    function exceedsMaxContinuous(slots, limit = 4) {
+        if (slots.length <= limit) return false;
+        const sorted = [...slots].sort((a, b) => a - b);
+        let cont = 1;
+        for (let i = 1; i < sorted.length; i++) {
+            cont = (sorted[i] === sorted[i - 1] + 1) ? cont + 1 : 1;
+            if (cont > limit) return true;
         }
-        return span;
+        return false;
     }
 
-    // --- Initialization ---
+    // --- DOM Init & Auto-Load Sample ---
     document.addEventListener('DOMContentLoaded', () => {
-        const avoidSelect = $('avoid-slots');
-        const prefSelect = $('preferred-slots');
-
+        const avoidSelect = document.getElementById('avoid-slots');
+        const prefSelect = document.getElementById('preferred-slots');
+        
         if (avoidSelect && prefSelect) {
-            const fragAvoid = document.createDocumentFragment();
-            const fragPref = document.createDocumentFragment();
-            SLOT_RANGES.forEach((range, i) => {
-                fragAvoid.appendChild(new Option(range, i));
-                fragPref.appendChild(new Option(range, i));
-            });
-            avoidSelect.appendChild(fragAvoid);
-            prefSelect.appendChild(fragPref);
-            setupCustomSelect(avoidSelect, false);
-            setupCustomSelect(prefSelect, true);
+            for (let i = 0; i < 24; i++) {
+                let timeStr = getSlotTimeRange(i);
+                avoidSelect.add(new Option(timeStr, i));
+                prefSelect.add(new Option(timeStr, i));
+            }
+            setupCustomSelect('avoid-slots', false);
+            setupCustomSelect('preferred-slots', true);
         }
 
-        // Pre-load 8-person sample (ATCO 'A' merged with Special CLD duty on slots 0-1)
-        const sampleSet = [
-            { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
-            { name: 'B', cat: 'firstHalf', tso: false },
-            { name: 'C', cat: 'firstHalf', tso: false },
-            { name: 'D', cat: 'firstHalf', tso: false },
-            { name: 'F', cat: 'secondHalf', tso: true },
-            { name: 'G', cat: 'secondHalf', tso: false },
-            { name: 'H', cat: 'secondHalf', tso: false },
-            { name: 'I', cat: 'secondHalf', tso: false }
-        ];
+        // PRE-LOAD THE LOW-MANPOWER MERGED SAMPLE 
+        // ATCO 'A' is First Half TSO, but also has a Special Duty assigned to CLD for the first 1 hour (slots 0,1)
+        if (atcos.length === 0) {
+            const sampleSet = [
+                { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
+                { name: 'B', cat: 'firstHalf', tso: false },
+                { name: 'C', cat: 'firstHalf', tso: false },
+                { name: 'D', cat: 'firstHalf', tso: false },
+                { name: 'F', cat: 'secondHalf', tso: true },
+                { name: 'G', cat: 'secondHalf', tso: false },
+                { name: 'H', cat: 'secondHalf', tso: false },
+                { name: 'I', cat: 'secondHalf', tso: false }
+            ];
 
-        atcos = sampleSet.map(s => ({
-            id: String(idCounter++),
-            name: s.name,
-            category: s.cat,
-            isTsoEligible: s.tso,
-            avoidSlots: [],
-            preferredSlots: s.pref || [],
-            preferredPosition: s.pos || null,
-            minsWorked: 0,
-            aimsMins: 0,
-            continuousSlots: 0,
-            lastPosition: null,
-            workedBlocks: []
-        }));
-
-        renderATCOList();
-        generateRoster();
+            sampleSet.forEach(s => {
+                atcos.push({
+                    id: Date.now().toString() + Math.random().toString(),
+                    name: s.name,
+                    category: s.cat,
+                    isTso: s.tso,
+                    avoidSlots: [], 
+                    preferredSlots: s.pref || [], 
+                    preferredPosition: s.pos || null,
+                    minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
+                });
+            });
+            renderATCOList();
+            generateRoster();
+        }
     });
 
-    function setupCustomSelect(select, isPreferred) {
+    function setupCustomSelect(selectId, isPreferred) {
+        const select = document.getElementById(selectId);
+        if (!select) return; 
+        
         let lastClickTime = 0;
         let lastClickedOption = null;
 
-        select.addEventListener('mousedown', e => {
-            e.preventDefault();
-            if (select.disabled || e.target.tagName !== 'OPTION') return;
-
-            const now = Date.now();
-            if (lastClickedOption === e.target && (now - lastClickTime) < 400) {
-                e.target.selected = false;
-                lastClickTime = 0;
-            } else {
-                e.target.selected = true;
-                lastClickTime = now;
-                if (isPreferred) validateContinuous(select, e.target);
+        select.addEventListener('mousedown', function(e) {
+            e.preventDefault(); 
+            if (select.disabled) return;
+            
+            if (e.target.tagName === 'OPTION') {
+                const currentTime = new Date().getTime();
+                const timeDiff = currentTime - lastClickTime;
+                
+                if (lastClickedOption === e.target && timeDiff < 400) {
+                    e.target.selected = false;
+                    lastClickTime = 0; 
+                } else {
+                    e.target.selected = true;
+                    lastClickTime = currentTime;
+                    if (isPreferred) validateContinuous(select, e.target);
+                }
+                lastClickedOption = e.target;
+                select.focus();
             }
-            lastClickedOption = e.target;
-            select.focus();
         });
     }
 
     function validateContinuous(selectElement, changedOption) {
-        const selected = Array.from(selectElement.selectedOptions, o => +o.value).sort((a, b) => a - b);
-        if (selected.length <= 4) return;
-
-        let cont = 1;
-        for (let i = 1; i < selected.length; i++) {
-            cont = (selected[i] === selected[i - 1] + 1) ? cont + 1 : 1;
-            if (cont > 4) {
-                alert("Operational Restriction: You can only select a maximum of 4 continuous Preferred Slots (2 Hours).");
-                changedOption.selected = false;
-                return;
-            }
+        let selected = Array.from(selectElement.selectedOptions).map(o => parseInt(o.value));
+        if (exceedsMaxContinuous(selected, 4)) {
+            alert("Operational Restriction: You can only select a maximum of 4 continuous Preferred Slots (2 Hours).");
+            changedOption.selected = false; 
         }
     }
 
-    // --- Form Handlers ---
-    function handleCategoryChange() {
-        const isSpecial = document.querySelector('input[name="shiftCategory"]:checked').value === 'special';
-        const tsoCheckbox = $('tso-eligible');
-        if (isSpecial) tsoCheckbox.checked = false;
-        tsoCheckbox.disabled = isSpecial;
+    function handleTsoChange() {
+        const isTso = document.getElementById('primary-tso').checked;
+        const avoidSlots = document.getElementById('avoid-slots');
+        avoidSlots.disabled = isTso;
+        
+        if (isTso) {
+            avoidSlots.classList.add('opacity-50', 'bg-gray-100', 'dark:bg-gray-800', 'cursor-not-allowed');
+            Array.from(avoidSlots.options).forEach(opt => opt.selected = false);
+        } else {
+            avoidSlots.classList.remove('opacity-50', 'bg-gray-100', 'dark:bg-gray-800', 'cursor-not-allowed');
+        }
+    }
 
-        $('tso-checkbox-container').classList.toggle('opacity-50', isSpecial);
-        $('regular-fields').classList.toggle('hidden', isSpecial);
-        $('special-fields').classList.toggle('hidden', !isSpecial);
+    function handleCategoryChange() {
+        const category = document.querySelector('input[name="shiftCategory"]:checked').value;
+        const isSpecial = category === 'special';
+        const tsoCheckbox = document.getElementById('primary-tso');
+        const regularFields = document.getElementById('regular-fields');
+        const specialFields = document.getElementById('special-fields');
+        
+        if (isSpecial) {
+            tsoCheckbox.checked = false;
+            tsoCheckbox.disabled = true;
+            document.getElementById('tso-checkbox-container').classList.add('opacity-50');
+            regularFields.classList.add('hidden');
+            specialFields.classList.remove('hidden');
+            handleTsoChange(); 
+        } else {
+            tsoCheckbox.disabled = false;
+            document.getElementById('tso-checkbox-container').classList.remove('opacity-50');
+            regularFields.classList.remove('hidden');
+            specialFields.classList.add('hidden');
+            handleTsoChange(); 
+        }
     }
 
     function addATCO() {
-        const nameInput = $('atco-name');
+        const nameInput = document.getElementById('atco-name');
         const name = nameInput.value.trim().toUpperCase();
         if (!name) return alert("Please enter ATCO name.");
 
         const category = document.querySelector('input[name="shiftCategory"]:checked').value;
         const isSpecial = category === 'special';
-        let avoidSlots = [], preferredSlots = [], preferredPosition = null, isTsoEligible = false;
+        
+        let avoidSlots = [], preferredSlots = [], preferredPosition = null, isTso = false;
 
         if (isSpecial) {
-            preferredSlots = Array.from($('preferred-slots').selectedOptions, o => +o.value);
-            preferredPosition = $('preferred-position').value;
-            if (!preferredSlots.length) return alert("Special ATCOs must have at least one preferred slot.");
+            let prefOpts = document.getElementById('preferred-slots').selectedOptions;
+            preferredSlots = Array.from(prefOpts).map(o => parseInt(o.value));
+            preferredPosition = document.getElementById('preferred-position').value;
+            if (preferredSlots.length === 0) return alert("Special ATCOs must have at least one preferred slot.");
         } else {
-            avoidSlots = Array.from($('avoid-slots').selectedOptions, o => +o.value);
-            isTsoEligible = $('tso-eligible').checked;
+            let avoidOpts = document.getElementById('avoid-slots').selectedOptions;
+            avoidSlots = Array.from(avoidOpts).map(o => parseInt(o.value));
+            isTso = document.getElementById('primary-tso').checked;
         }
 
-        const existing = atcos.find(a => a.name === name);
-        if (existing) {
+        // --- IDENTITY MERGE LOGIC WITH VALIDATION ---
+        let existingAtco = atcos.find(a => a.name === name);
+        
+        if (existingAtco) {
             if (isSpecial) {
-                existing.preferredSlots = [...new Set([...existing.preferredSlots, ...preferredSlots])].sort((a, b) => a - b);
-                existing.preferredPosition = preferredPosition;
+                // Prevent silently overwriting a different Special position
+                if (existingAtco.preferredPosition && existingAtco.preferredPosition !== preferredPosition) {
+                    return alert(`${name} already has Special Duty on ${existingAtco.preferredPosition}. Remove the ATCO first to change their Special position.`);
+                }
+                // Validate 4-continuous-slot limit across combined slots
+                const mergedSlots = [...new Set([...existingAtco.preferredSlots, ...preferredSlots])].sort((a, b) => a - b);
+                if (exceedsMaxContinuous(mergedSlots, 4)) {
+                    return alert(`Operational Restriction: Merging these slots for ${name} exceeds the maximum of 4 continuous Preferred Slots (2 Hours).`);
+                }
+                existingAtco.preferredSlots = mergedSlots;
+                existingAtco.preferredPosition = preferredPosition;
             } else {
-                existing.category = category;
-                existing.isTsoEligible = isTsoEligible;
-                existing.avoidSlots = [...new Set([...existing.avoidSlots, ...avoidSlots])].sort((a, b) => a - b);
+                existingAtco.category = category;
+                existingAtco.isTso = isTso;
+                existingAtco.avoidSlots = [...new Set([...existingAtco.avoidSlots, ...avoidSlots])].sort((a, b) => a - b);
             }
         } else {
             atcos.push({
-                id: String(idCounter++),
-                name, category, isTsoEligible, avoidSlots, preferredSlots, preferredPosition,
-                minsWorked: 0, aimsMins: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
+                id: Date.now().toString() + Math.random().toString(),
+                name, category, isTso, avoidSlots, preferredSlots, preferredPosition,
+                minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
             });
         }
 
         nameInput.value = '';
-        Array.from($('avoid-slots').options).forEach(opt => opt.selected = false);
-        Array.from($('preferred-slots').options).forEach(opt => opt.selected = false);
-        $('tso-eligible').checked = false;
+        Array.from(document.getElementById('avoid-slots').options).forEach(opt => opt.selected = false);
+        Array.from(document.getElementById('preferred-slots').options).forEach(opt => opt.selected = false);
+        document.getElementById('primary-tso').checked = false;
+        handleTsoChange(); 
         renderATCOList();
     }
 
@@ -390,7 +406,7 @@
     }
 
     function toggleShift(id) {
-        const atco = atcos.find(a => a.id === id);
+        let atco = atcos.find(a => a.id === id);
         if (atco && atco.category !== 'special') {
             atco.category = atco.category === 'firstHalf' ? 'secondHalf' : 'firstHalf';
             renderATCOList();
@@ -398,161 +414,187 @@
     }
 
     function renderATCOList() {
-        const tbody = $('atco-list-body');
-        $('empty-state').classList.toggle('hidden', atcos.length > 0);
-        if (!atcos.length) { tbody.innerHTML = ''; return; }
+        const tbody = document.getElementById('atco-list-body');
+        const emptyState = document.getElementById('empty-state');
+        tbody.innerHTML = '';
+        
+        if (atcos.length === 0) {
+            emptyState.classList.remove('hidden');
+        } else {
+            emptyState.classList.add('hidden');
+            atcos.forEach(atco => {
+                
+                // Construct Badge display allowing mixed categories
+                let badge = '';
+                if (atco.category === 'special') {
+                    badge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">Special</span>';
+                } else {
+                    badge = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${atco.category === 'firstHalf' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'}">${atco.category === 'firstHalf' ? 'First Half' : 'Second Half'}</span>`;
+                    if (atco.preferredSlots.length > 0) {
+                        badge += ' <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 ml-1">Special</span>';
+                    }
+                }
+                
+                let tsoBadge = atco.isTso ? '<span class="text-green-600 font-bold">✓</span>' : '<span class="text-gray-400 dark:text-gray-600 font-bold">-</span>';
+                
+                // Construct slots view
+                let slotsStrArr = [];
+                if (atco.preferredSlots.length > 0) slotsStrArr.push(`Pref ${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}`);
+                if (atco.avoidSlots.length > 0) slotsStrArr.push(`Avoid: ${atco.avoidSlots.join(', ')}`);
+                
+                let slotsStr = slotsStrArr.length > 0 ? slotsStrArr.join(' | ') : '-';
+                let slotsClass = 'text-gray-400 dark:text-gray-600 font-bold';
+                if (atco.preferredSlots.length > 0 && atco.avoidSlots.length > 0) slotsClass = 'text-indigo-600 dark:text-indigo-400';
+                else if (atco.preferredSlots.length > 0) slotsClass = 'text-green-600 dark:text-green-400';
+                else if (atco.avoidSlots.length > 0) slotsClass = 'text-red-600 dark:text-red-400';
+                
+                let slotsDisplay = `<span class="font-semibold text-xs block truncate w-full ${slotsClass}" title="${slotsStr}">${slotsStr}</span>`;
+                let actionButtons = `<button onclick="removeATCO('${atco.id}')" class="text-red-600 dark:text-red-400 font-bold hover:underline mr-4 focus:outline-none cursor-pointer">Remove</button>`;
 
-        tbody.innerHTML = atcos.map(atco => {
-            const isFH = atco.category === 'firstHalf';
-            const isSpec = atco.category === 'special';
-            let badge = isSpec
-                ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">Special</span>'
-                : `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${isFH ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'}">${isFH ? 'First Half' : 'Second Half'}</span>`
-                  + (atco.preferredSlots.length ? ' <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 ml-1">Special</span>' : '');
-
-            const tsoBadge = atco.isTsoEligible
-                ? '<span class="text-green-600 font-bold" title="TSO Eligible">✓</span>'
-                : '<span class="text-gray-400 dark:text-gray-600 font-bold">-</span>';
-
-            const parts = [];
-            if (atco.preferredSlots.length) parts.push(`Pref ${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}`);
-            if (atco.avoidSlots.length) parts.push(`Avoid: ${atco.avoidSlots.join(', ')}`);
-            const slotsStr = parts.length ? parts.join(' | ') : '-';
-            const slotsClass = (atco.preferredSlots.length && atco.avoidSlots.length) ? 'text-indigo-600 dark:text-indigo-400'
-                : atco.preferredSlots.length ? 'text-green-600 dark:text-green-400'
-                : atco.avoidSlots.length ? 'text-red-600 dark:text-red-400'
-                : 'text-gray-400 dark:text-gray-600 font-bold';
-
-            const isSH = atco.category === 'secondHalf';
-            const toggleBtn = isSpec ? '' : `
-                <button onclick="toggleShift('${atco.id}')" title="Swap First/Second Half" class="relative inline-flex items-center h-6 w-12 rounded-full transition-colors focus:outline-none shadow-inner cursor-pointer ${isSH ? 'bg-indigo-500' : 'bg-blue-400 dark:bg-blue-500'}">
-                    <span class="absolute left-1.5 text-[10px] font-bold text-white select-none ${isSH ? 'block' : 'hidden'}">SH</span>
-                    <span class="absolute right-1.5 text-[10px] font-bold text-white select-none ${isSH ? 'hidden' : 'block'}">FH</span>
-                    <span class="inline-block z-10 w-4 h-4 transform bg-white rounded-full shadow transition-transform ${isSH ? 'translate-x-7' : 'translate-x-1'}"></span>
-                </button>`;
-
-            return `
-                <tr>
-                    <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title="${atco.name}">${atco.name}</td>
-                    <td class="px-4 py-2 whitespace-nowrap">${badge}</td>
-                    <td class="px-2 py-2 whitespace-nowrap text-center">${tsoBadge}</td>
-                    <td class="px-4 py-2 whitespace-nowrap"><span class="font-semibold text-xs block truncate w-full ${slotsClass}" title="${slotsStr}">${slotsStr}</span></td>
-                    <td class="px-4 py-2 whitespace-nowrap text-sm"><div class="flex items-center"><button onclick="removeATCO('${atco.id}')" class="text-red-600 dark:text-red-400 font-bold hover:underline mr-4 focus:outline-none cursor-pointer">Remove</button>${toggleBtn}</div></td>
-                </tr>`;
-        }).join('');
+                if (atco.category !== 'special') {
+                    let isSecondHalf = atco.category === 'secondHalf';
+                    actionButtons += `
+                        <button onclick="toggleShift('${atco.id}')" title="Swap First/Second Half" class="relative inline-flex items-center h-6 w-12 rounded-full transition-colors focus:outline-none shadow-inner cursor-pointer ${isSecondHalf ? 'bg-indigo-500' : 'bg-blue-400 dark:bg-blue-500'}">
+                            <span class="absolute left-1.5 text-[10px] font-bold text-white select-none ${isSecondHalf ? 'block' : 'hidden'}">SH</span>
+                            <span class="absolute right-1.5 text-[10px] font-bold text-white select-none ${isSecondHalf ? 'hidden' : 'block'}">FH</span>
+                            <span class="inline-block z-10 w-4 h-4 transform bg-white rounded-full shadow transition-transform ${isSecondHalf ? 'translate-x-7' : 'translate-x-1'}"></span>
+                        </button>
+                    `;
+                }
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title="${atco.name}">${atco.name}</td>
+                        <td class="px-4 py-2 whitespace-nowrap">${badge}</td>
+                        <td class="px-2 py-2 whitespace-nowrap text-center">${tsoBadge}</td>
+                        <td class="px-4 py-2 whitespace-nowrap">${slotsDisplay}</td>
+                        <td class="px-4 py-2 whitespace-nowrap text-sm"><div class="flex items-center">${actionButtons}</div></td>
+                    </tr>
+                `;
+            });
+        }
     }
 
     // --- Core Unified Solver Engine ---
     function generateRoster() {
-        if (!atcos.length) return alert("Add at least one ATCO.");
+        if (atcos.length === 0) return alert("Add at least one ATCO.");
 
-        rosterGrid = Array.from({ length: TOTAL_SLOTS }, () => ({ TWR: null, SMC: null, CLD: null, TSO: null, AIMS: null }));
+        rosterGrid = Array.from({length: 24}, () => ({ TWR: null, SMC: null, CLD: null, TSO: null }));
         generationLogs = { fallbacks: 0, details: [] };
-
-        const regularAtcos = [];
-        let fhNonTso = 0, shNonTso = 0;
-
-        for (const a of atcos) {
+        
+        atcos.forEach(a => {
             a.minsWorked = 0;
-            a.aimsMins = 0;
             a.continuousSlots = 0;
             a.lastPosition = null;
-            if (a.category !== 'special') {
-                regularAtcos.push(a);
-                if (!a.isTsoEligible) {
-                    if (a.category === 'firstHalf') fhNonTso++;
-                    else shNonTso++;
-                }
-            }
-        }
+        });
 
-        for (let slot = 0; slot < TOTAL_SLOTS; slot++) {
-            const activeNonTso = slot <= 7 ? (fhNonTso + shNonTso) : (slot <= 15 ? fhNonTso : shNonTso);
-            const combineSmcCld = activeNonTso <= 3;
-            const assignedActive = new Set();
+        // Pre-calculate baseline manpower counts for dynamic combining logic
+        let fhNonTso = atcos.filter(a => a.category === 'firstHalf' && !a.isTso && a.category !== 'special').length;
+        let shNonTso = atcos.filter(a => a.category === 'secondHalf' && !a.isTso && a.category !== 'special').length;
 
-            // 1. Fixed Special Duties First (including merged regular+special employees)
-            for (const sp of atcos) {
-                if (sp.preferredSlots.includes(slot) && STANDARD_POSITIONS.includes(sp.preferredPosition)) {
+        for (let slot = 0; slot < 24; slot++) {
+            
+            // Assess effective non-TSO workforce available for the current slot
+            let activeNonTso = 0;
+            if (slot >= 0 && slot <= 7) activeNonTso = fhNonTso + shNonTso; // Common overlap period
+            else if (slot >= 8 && slot <= 15) activeNonTso = fhNonTso;      // First half exclusive
+            else activeNonTso = shNonTso;                                   // Second half exclusive
+
+            // If 3 or fewer non-TSO operators are available, we must structurally combine SMC and CLD
+            let combineSmcCld = activeNonTso <= 3;
+            
+            // 1. Process Special ATCOs first (with collision & break checks)
+            let specialCandidates = atcos.filter(a => a.preferredSlots.includes(slot));
+            specialCandidates.forEach(sp => {
+                if (POSITIONS.includes(sp.preferredPosition) && sp.preferredPosition !== 'TSO') {
+                    if (rosterGrid[slot][sp.preferredPosition] !== null) {
+                        generationLogs.fallbacks++;
+                        generationLogs.details.push(`<span class="text-red-500 font-bold">[Slot ${slot}] Special Duty Conflict: ${sp.name} skipped on ${sp.preferredPosition} (already occupied by ${rosterGrid[slot][sp.preferredPosition].name})</span>`);
+                        return;
+                    }
+                    if (sp.lastPosition !== null && sp.lastPosition !== sp.preferredPosition && sp.continuousSlots > 0) {
+                        generationLogs.fallbacks++;
+                        generationLogs.details.push(`<span class="text-yellow-500 dark:text-yellow-400 font-bold">[Slot ${slot}] Break Override (Special): ${sp.name} transitioned directly from ${sp.lastPosition} to ${sp.preferredPosition}</span>`);
+                    }
                     rosterGrid[slot][sp.preferredPosition] = sp;
-                    assignedActive.add(sp);
-                    assignState(sp, sp.preferredPosition);
+                    updateStateAssign(sp, sp.preferredPosition);
                 }
-            }
+            });
 
-            // 2. Dynamic Console Order: Most exhausted standard consoles first, TSO last
-            const order = [...STANDARD_POSITIONS];
+            // 2. Dynamic User Hierarchy: Standard consoles prioritized before TSO (Rule 4)
+            let order = ['TWR', 'SMC', 'CLD'];
             if (slot > 0) {
-                const prev = rosterGrid[slot - 1];
                 order.sort((p1, p2) => {
-                    const c1 = (prev[p1] && !prev[p1].isDummy) ? prev[p1].continuousSlots : 0;
-                    const c2 = (prev[p2] && !prev[p2].isDummy) ? prev[p2].continuousSlots : 0;
-                    return c2 - c1;
+                    let a1 = rosterGrid[slot-1][p1];
+                    let a2 = rosterGrid[slot-1][p2];
+                    let c1 = (a1 && !a1.isDummy) ? a1.continuousSlots : 0;
+                    let c2 = (a2 && !a2.isDummy) ? a2.continuousSlots : 0;
+                    return c2 - c1; 
                 });
             }
-            order.push('TSO');
-
-            for (const pos of order) {
+            order.push('TSO'); 
+            
+            for (let pos of order) {
                 if (rosterGrid[slot][pos] !== null) continue;
 
+                // Execute exceptional COMBINED rule 
                 if (combineSmcCld && pos === 'CLD') {
                     rosterGrid[slot][pos] = DUMMY_COMBINED;
                     continue;
                 }
 
-                const isTsoPos = pos === 'TSO';
-                let best = null;
+                // Filter out purely "special" category ATCOs, but KEEP merged ATCOs in the regular pool
+                let pool = atcos.filter(a => a.category !== 'special');
+                let assignedThisSlot = Object.values(rosterGrid[slot]).filter(v => v !== null && !v.isDummy);
+                
+                // If a merged ATCO was already assigned their special duty above, they get filtered out here
+                pool = pool.filter(a => !assignedThisSlot.includes(a));
 
-                for (const a of regularAtcos) {
-                    if (assignedActive.has(a)) continue;
-                    if (isTsoPos && !a.isTsoEligible) continue;
+                if (pos === 'TSO') pool = pool.filter(a => a.isTso);
 
-                    let score = (a.minsWorked * 10) + Math.floor(Math.random() * 10);
-
-                    // TSO is exempt from the 2-hour continuous limit; standard consoles enforce 4-slot max
-                    const legalHours = isTsoPos || a.continuousSlots < 4;
-
-                    // Mandatory 30-min break when transitioning from active channels (TWR, SMC, CLD) to TSO or between channels
-                    const legalBreak = !(a.lastPosition !== null && a.lastPosition !== pos && a.continuousSlots > 0);
-
-                    // Cross-half TSO coverage is permitted without triggering Segregation Override
-                    const isOffHalf = (slot >= 8 && slot <= 15 && a.category === 'secondHalf') ||
-                                      (slot >= 16 && slot <= 23 && a.category === 'firstHalf');
-                    const isWrongHalf = !isTsoPos && isOffHalf;
-
-                    const avoids = a.avoidSlots.includes(slot);
-
-                    if (a.lastPosition === pos && legalHours) score += WEIGHTS.CONTINUATION_BONUS;
-
-                    if (isTsoPos) {
-                        // Prefer on-half TSO-eligible staff, but allow cross-half TSO seamlessly if needed
-                        if (isOffHalf) score += WEIGHTS.TSO_CROSS_HALF;
-                    } else {
-                        if (a.continuousSlots === 2) score += WEIGHTS.STAGGER_1HR;
-                        else if (a.continuousSlots === 3) score += WEIGHTS.STAGGER_1_5HR;
-                        else if (a.continuousSlots >= 4) score += WEIGHTS.STAGGER_2HR;
-                        if (a.isTsoEligible) score += WEIGHTS.TSO_PRESERVATION;
-                    }
-
-                    if (avoids) score += WEIGHTS.AVOID_OVERRIDE;
-                    if (!legalBreak) score += WEIGHTS.BREAK_OVERRIDE;
-                    if (!legalHours) score += WEIGHTS.EXHAUSTION_OVERRIDE;
-                    if (isWrongHalf) score += WEIGHTS.SEGREGATION_OVERRIDE;
-
-                    if (!best || score < best.score) {
-                        best = { atco: a, score, legalBreak, legalHours, avoids, isWrongHalf };
-                    }
-                }
-
-                if (!best) {
+                if (pool.length === 0) {
                     generationLogs.fallbacks++;
                     generationLogs.details.push(`<span class="text-red-500 font-bold bg-red-100 dark:bg-red-900/50 px-1 rounded">[Slot ${slot}] UNMANNED CONSOLE: Insufficient staff available for ${pos}</span>`);
-                    continue;
+                    continue; 
                 }
 
+                // THE STAGGER MATRIX SCORING
+                let scoredPool = pool.map(a => {
+                    let score = (a.minsWorked * 10) + Math.floor(Math.random() * 10);
+                    
+                    let legalHours = (pos === 'TSO') ? true : (a.continuousSlots < 4);
+                    let legalBreak = true;
+                    if (a.lastPosition !== null && a.lastPosition !== pos && a.continuousSlots > 0) legalBreak = false;
+                    
+                    let isWrongHalf = false;
+                    if (slot >= 8 && slot <= 15 && a.category === 'secondHalf') isWrongHalf = true;
+                    if (slot >= 16 && slot <= 23 && a.category === 'firstHalf') isWrongHalf = true;
+
+                    if (a.lastPosition === pos && legalHours) score -= 10000; 
+
+                    if (pos !== 'TSO') {
+                        if (a.continuousSlots === 1) score += 0;       
+                        if (a.continuousSlots === 2) score += 10500;   
+                        if (a.continuousSlots === 3) score += 15000;   
+                        if (a.continuousSlots >= 4)  score += 30000;   
+                    }
+
+                    if (pos !== 'TSO' && a.isTso) score += 100000;
+
+                    let avoids = a.avoidSlots.includes(slot);
+                    if (avoids) score += 500000;            
+                    if (!legalBreak) score += 2000000;      
+                    if (!legalHours) score += 5000000;      
+                    if (isWrongHalf) score += 10000000;     
+
+                    return { atco: a, score, legalBreak, legalHours, avoids, isWrongHalf };
+                });
+
+                scoredPool.sort((a, b) => a.score - b.score);
+                let best = scoredPool[0];
+
                 rosterGrid[slot][pos] = best.atco;
-                assignedActive.add(best.atco);
-                assignState(best.atco, pos);
+                updateStateAssign(best.atco, pos);
 
                 if (best.isWrongHalf) {
                     generationLogs.fallbacks++;
@@ -567,124 +609,116 @@
                     generationLogs.fallbacks++;
                     generationLogs.details.push(`<span class="text-orange-500 dark:text-orange-400">[Slot ${slot}] Avoid Override: ${best.atco.name} mapped to avoided slot for ${pos}</span>`);
                 }
-            }
+            } 
 
-            // 3. Reset continuous active-channel fatigue counter for anyone not on an active channel
-            for (const a of atcos) {
-                if (!assignedActive.has(a)) a.continuousSlots = 0;
-            }
-
-            // 4. Assign AIMS Entry to an on-shift employee NOT on an active channel (No break/fatigue rules)
-            let bestAims = null;
-            const prevAims = slot > 0 ? rosterGrid[slot - 1].AIMS : null;
-
-            for (const a of regularAtcos) {
-                if (assignedActive.has(a)) continue;
-                const isOnShift = slot <= 7 ||
-                                  (slot >= 8 && slot <= 15 && a.category === 'firstHalf') ||
-                                  (slot >= 16 && slot <= 23 && a.category === 'secondHalf');
-                if (!isOnShift) continue;
-
-                let score = (a.aimsMins * 10) + Math.floor(Math.random() * 10);
-                if (prevAims === a) score -= 50;
-                if (a.avoidSlots.includes(slot)) score += 5000;
-
-                if (!bestAims || score < bestAims.score) {
-                    bestAims = { atco: a, score };
+            // Reset continuous slots for rested operators
+            let workingThisSlot = Object.values(rosterGrid[slot]).filter(v => v !== null && !v.isDummy);
+            atcos.forEach(a => {
+                if (!workingThisSlot.includes(a)) {
+                    a.continuousSlots = 0;
                 }
-            }
+            });
 
-            if (bestAims) {
-                rosterGrid[slot].AIMS = bestAims.atco;
-                bestAims.atco.aimsMins += 30;
-            }
-        }
-
+        } 
         renderRosterUI();
         renderLogs();
     }
 
-    function assignState(atco, pos) {
+    function updateStateAssign(atco, pos) {
         atco.minsWorked += 30;
         atco.continuousSlots += 1;
         atco.lastPosition = pos;
     }
 
-    // --- UI Rendering ---
     function renderLogs() {
-        $('logs-container').classList.remove('hidden');
-        $('log-fallbacks').innerText = generationLogs.fallbacks;
-        $('log-details').innerHTML = generationLogs.details.length
-            ? generationLogs.details.map(d => `<li>${d}</li>`).join('')
-            : '<li class="text-green-500 dark:text-green-400 font-bold">Perfect compilation. 0 Rule Overrides.</li>';
-        $('export-btn').classList.remove('hidden');
+        const container = document.getElementById('logs-container');
+        container.classList.remove('hidden');
+        document.getElementById('log-fallbacks').innerText = generationLogs.fallbacks;
+        
+        const detailsUl = document.getElementById('log-details');
+        if (generationLogs.details.length === 0) {
+            detailsUl.innerHTML = '<li class="text-green-500 dark:text-green-400 font-bold">Perfect compilation. 0 Rule Overrides.</li>';
+        } else {
+            detailsUl.innerHTML = generationLogs.details.map(d => `<li>${d}</li>`).join('');
+        }
+        document.getElementById('export-btn').classList.remove('hidden');
     }
 
     function renderRosterUI() {
-        const tbody = $('roster-table-body');
-        const frag = document.createDocumentFragment();
-        const skipMap = new Set();
-
-        for (let r = 0; r < TOTAL_SLOTS; r++) {
-            const tr = document.createElement('tr');
+        const tbody = document.getElementById('roster-table-body');
+        tbody.innerHTML = '';
+        let skipMap = {};
+        
+        for (let r = 0; r < 24; r++) {
+            let tr = document.createElement('tr');
             tr.className = r % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-800/80';
-
-            const tdTime = document.createElement('td');
+            
+            let tdTime = document.createElement('td');
             tdTime.className = "px-6 py-2 border border-gray-200 dark:border-gray-600 whitespace-nowrap text-xs font-medium text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-700";
-            tdTime.textContent = SLOT_RANGES[r];
+            tdTime.innerText = getSlotTimeRange(r);
             tr.appendChild(tdTime);
 
-            for (let c = 0; c < ALL_COLUMNS.length; c++) {
-                if (skipMap.has(`${r},${c}`)) continue;
-                const pos = ALL_COLUMNS[c];
-                const atco = rosterGrid[r][pos];
-                const td = document.createElement('td');
+            const order = ['TWR', 'SMC', 'CLD', 'TSO'];
+            for (let c = 0; c < 4; c++) {
+                let pos = order[c];
+                if (skipMap[`${r},${c}`]) continue;
+
+                let atco = rosterGrid[r][pos];
+                let td = document.createElement('td');
                 td.className = "border border-gray-200 dark:border-gray-600 text-center text-xs font-bold p-0 relative h-10";
-
+                
                 if (atco) {
-                    const span = getPositionSpan(r, pos, atco);
-                    for (let k = 1; k < span; k++) skipMap.add(`${r + k},${c}`);
+                    let span = 1;
+                    for (let nextR = r + 1; nextR < 24; nextR++) {
+                        if (rosterGrid[nextR][pos] === atco) {
+                            span++;
+                            skipMap[`${nextR},${c}`] = true;
+                        } else break;
+                    }
+                    
                     td.rowSpan = span;
-
-                    const timeLabel = `${SLOT_TIMES[r]} - ${SLOT_TIMES[r + span]}`;
+                    let startTime = getSlotTimeRaw(r);
+                    let endTime = getSlotTimeRaw(r + span);
+                    
                     if (atco.isDummy) {
                         td.innerHTML = `
                             <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-sm bg-gray-200 dark:bg-gray-700 border-l-4 border-gray-400 text-gray-500 dark:text-gray-400">
-                                <span class="text-[10px] opacity-80 block mb-1">${timeLabel}</span>
+                                <span class="text-[10px] opacity-80 block mb-1">${startTime} - ${endTime}</span>
                                 <span class="font-bold text-xs text-center leading-tight">Combined<br/>with SMC</span>
-                            </div>`;
+                            </div>
+                        `;
                     } else {
-                        const color = getColorHex(atco.name);
+                        let colorCode = stringToColorHex(atco.name);
                         td.innerHTML = `
-                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-sm text-gray-900" style="background-color: ${color}40; border-left: 4px solid ${color}">
-                                <span class="text-[10px] opacity-80 block mb-1">${timeLabel}</span>
+                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-sm text-gray-900 dark:text-gray-100" style="background-color: ${colorCode}40; border-left: 4px solid ${colorCode}">
+                                <span class="text-[10px] opacity-80 block mb-1">${startTime} - ${endTime}</span>
                                 <span>${atco.name}</span>
-                            </div>`;
+                            </div>
+                        `;
                     }
                 } else {
-                    td.innerHTML = '<span class="text-gray-300 dark:text-gray-600">-</span>';
+                    td.innerHTML = `<span class="text-gray-300 dark:text-gray-600">-</span>`;
                 }
                 tr.appendChild(td);
             }
-            frag.appendChild(tr);
+            tbody.appendChild(tr);
         }
-
-        tbody.innerHTML = '';
-        tbody.appendChild(frag);
-        $('roster-view-container').classList.remove('hidden');
+        document.getElementById('roster-view-container').classList.remove('hidden');
         calculateViewData();
     }
 
     function calculateViewData() {
-        for (const a of atcos) {
-            a.workedBlocks = [];
-            for (const pos of ALL_COLUMNS) {
+        atcos.forEach(a => a.workedBlocks = []);
+        const order = ['TWR', 'SMC', 'CLD', 'TSO'];
+        
+        for (let a of atcos) {
+            for (let pos of order) {
                 let startSlot = -1;
-                for (let r = 0; r <= TOTAL_SLOTS; r++) {
-                    const isWorking = r < TOTAL_SLOTS && rosterGrid[r][pos] === a;
+                for (let r = 0; r <= 24; r++) {
+                    let isWorking = r < 24 && rosterGrid[r][pos] === a;
                     if (isWorking && startSlot === -1) startSlot = r;
                     else if (!isWorking && startSlot !== -1) {
-                        a.workedBlocks.push({ pos, start: SLOT_TIMES[startSlot], end: SLOT_TIMES[r], startIndex: startSlot });
+                        a.workedBlocks.push({ pos, start: getSlotTimeRaw(startSlot), end: getSlotTimeRaw(r), startIndex: startSlot });
                         startSlot = -1;
                     }
                 }
@@ -693,84 +727,80 @@
         }
     }
 
-    // --- PDF Export ---
+    function stringToPastelRGB(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        let r = (hash & 0xFF0000) >> 16, g = (hash & 0x00FF00) >> 8, b = hash & 0x0000FF;
+        return [Math.floor((r + 255) / 2), Math.floor((g + 255) / 2), Math.floor((b + 255) / 2)];
+    }
+
+    function stringToColorHex(str) {
+        return "#" + stringToPastelRGB(str).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
     function exportPDF() {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
-
+        
+        doc.setFontSize(16); doc.text("Night's Watch Duty Roster", 14, 15);
+        
+        // Formatting the date to explicitly place Date before Month (DD MMM YYYY, Time)
         const now = new Date();
         const day = String(now.getDate()).padStart(2, '0');
-        const month = now.toLocaleString('default', { month: 'short' });
-        const timeStr = `Generated: ${day} ${month} ${now.getFullYear()}, ${now.toLocaleTimeString()}`;
-
-        doc.setFontSize(16);
-        doc.text("Night's Watch Duty Roster", 14, 15);
-        doc.setFontSize(10);
-        doc.setTextColor(100);
+        const month = now.toLocaleString('default', { month: 'short' }); 
+        const year = now.getFullYear();
+        const time = now.toLocaleTimeString();
+        const timeStr = `Generated: ${day} ${month} ${year}, ${time}`;
+        
+        doc.setFontSize(10); 
+        doc.setTextColor(100); 
         doc.text("Prepared by Ravi S Karn", 14, 21);
-        doc.text(timeStr, 196, 21, { align: 'right' });
+        doc.text(timeStr, 196, 21, { align: 'right' }); 
 
-        const body = [];
-        const skipMap = new Set();
+        const order = ['TWR', 'SMC', 'CLD', 'TSO'];
+        let body = [], skipMap = {};
 
-        for (let r = 0; r < TOTAL_SLOTS; r++) {
-            const row = [SLOT_RANGES[r]];
-            for (let c = 0; c < ALL_COLUMNS.length; c++) {
-                if (skipMap.has(`${r},${c}`)) continue;
-                const pos = ALL_COLUMNS[c];
-                const atco = rosterGrid[r][pos];
-
+        for (let r = 0; r < 24; r++) {
+            let row = [getSlotTimeRange(r)];
+            for (let c = 0; c < 4; c++) {
+                if (skipMap[`${r},${c}`]) continue;
+                let pos = order[c], atco = rosterGrid[r][pos];
+                
                 if (atco) {
-                    const span = getPositionSpan(r, pos, atco);
-                    for (let k = 1; k < span; k++) skipMap.add(`${r + k},${c}`);
-                    const range = `${SLOT_TIMES[r]}-${SLOT_TIMES[r + span]}`;
-
-                    row.push(atco.isDummy
-                        ? { content: `${range}\nCombined with SMC`, rowSpan: span, styles: { fillColor: [230, 230, 230], textColor: [120, 120, 120], halign: 'center', valign: 'middle', fontStyle: 'italic' } }
-                        : { content: `${range}\n${atco.name}`, rowSpan: span, styles: { fillColor: getPastelRGB(atco.name), halign: 'center', valign: 'middle', fontStyle: 'bold' } }
-                    );
-                } else {
-                    row.push("");
-                }
+                    let span = 1;
+                    for (let nextR = r + 1; nextR < 24; nextR++) {
+                        if (rosterGrid[nextR][pos] === atco) { span++; skipMap[`${nextR},${c}`] = true; } else break;
+                    }
+                    if (atco.isDummy) {
+                        row.push({ content: `${getSlotTimeRaw(r)}-${getSlotTimeRaw(r + span)}\nCombined with SMC`, rowSpan: span, styles: { fillColor: [230, 230, 230], textColor: [120, 120, 120], halign: 'center', valign: 'middle', fontStyle: 'italic' } });
+                    } else {
+                        row.push({ content: `${getSlotTimeRaw(r)}-${getSlotTimeRaw(r + span)}\n${atco.name}`, rowSpan: span, styles: { fillColor: stringToPastelRGB(atco.name), halign: 'center', valign: 'middle', fontStyle: 'bold' } });
+                    }
+                } else row.push("");
             }
             body.push(row);
         }
 
-        doc.autoTable({
-            startY: 28,
-            head: [['Time (UTC)', ...COLUMN_LABELS]],
-            body,
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineColor: [200, 200, 200] },
-            headStyles: { fillColor: [50, 50, 50], textColor: [255, 255, 255], halign: 'center' },
-            columnStyles: { 0: { halign: 'center', fontStyle: 'bold', fillColor: [245, 245, 245] } },
-            margin: { top: 10, bottom: 10, left: 14, right: 14 }
+        doc.autoTable({ startY: 28, head: [['Time (UTC)', 'TWR', 'SMC', 'CLD', 'TSO']], body: body, theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineColor: [200, 200, 200] }, headStyles: { fillColor: [50, 50, 50], textColor: [255, 255, 255], halign: 'center' }, columnStyles: { 0: { halign: 'center', fontStyle: 'bold', fillColor: [245, 245, 245] } }, margin: { top: 10, bottom: 10, left: 14, right: 14 } });
+
+        let finalY = doc.lastAutoTable.finalY + 10;
+        doc.setFontSize(14); doc.setTextColor(0); doc.text("ATCO Deployment Summary", 14, finalY);
+        
+        let summaryBody = atcos.map(a => {
+            let catText = a.category === 'firstHalf' ? 'FIRST HALF' : a.category === 'secondHalf' ? 'SECOND HALF' : 'SPECIAL';
+            if (a.category !== 'special' && a.preferredSlots.length > 0) catText += ' + SPECIAL';
+            return [
+                a.name, 
+                catText, 
+                `${a.minsWorked} mins`, 
+                a.workedBlocks.map(b => `${b.pos} (${b.start}-${b.end})`).join(', ') || "No duties assigned"
+            ];
         });
 
-        const finalY = doc.lastAutoTable.finalY + 10;
-        doc.setFontSize(14);
-        doc.setTextColor(0);
-        doc.text("ATCO Deployment Summary", 14, finalY);
-
-        const summaryBody = atcos.map(a => {
-            let cat = a.category === 'firstHalf' ? 'FIRST HALF' : a.category === 'secondHalf' ? 'SECOND HALF' : 'SPECIAL';
-            if (a.category !== 'special' && a.preferredSlots.length) cat += ' + SPECIAL';
-            const loadText = a.aimsMins > 0 ? `${a.minsWorked}m Active / ${a.aimsMins}m AIMS` : `${a.minsWorked} mins`;
-            const blocks = a.workedBlocks.map(b => `${b.pos} (${b.start}-${b.end})`).join(', ') || "No duties assigned";
-            return [a.name, cat, loadText, blocks];
-        });
-
-        doc.autoTable({
-            startY: finalY + 5,
-            head: [['ATCO Name', 'Category', 'Total Load', 'Assigned Blocks']],
-            body: summaryBody,
-            theme: 'striped',
-            styles: { fontSize: 8, cellPadding: 2 },
-            headStyles: { fillColor: [70, 70, 100] }
-        });
-
+        doc.autoTable({ startY: finalY + 5, head: [['ATCO Name', 'Category', 'Total Load', 'Assigned Blocks']], body: summaryBody, theme: 'striped', styles: { fontSize: 8, cellPadding: 2 }, headStyles: { fillColor: [70, 70, 100] } });
         doc.save('ATCO_Duty_Roster.pdf');
     }
 </script>
+
 </body>
 </html>
