@@ -8,10 +8,25 @@
     <!-- Owl Emoji Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦉</text></svg>">
 
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' };
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        };
     </script>
     
     <!-- jsPDF & AutoTable -->
@@ -19,9 +34,18 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     
     <style>
-        select[multiple] { height: 160px; outline: none; }
-        select[multiple] option { padding: 4px 8px; margin-bottom: 2px; border-radius: 4px; cursor: pointer; }
-        select[multiple] option:checked { background-color: #3b82f6 !important; color: white; }
+        /* Slim custom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+        /* Toast animation */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-enter { animation: slideIn 0.2s ease-out forwards; }
     </style>
 
     <script>
@@ -48,159 +72,254 @@
         }
     </script>
 </head>
-<body class="bg-gray-100 dark:bg-gray-900 min-h-screen font-sans transition-colors duration-200">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200 selection:bg-blue-500/20">
 
-<button onclick="toggleTheme()" class="absolute top-4 right-4 z-50 p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors focus:outline-none shadow-sm cursor-pointer">
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-    </svg>
-    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden dark:block text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-    </svg>
-</button>
+<!-- Toast Container -->
+<div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-<div class="max-w-7xl mx-auto px-4 py-8">
-    
-    <div class="text-center mb-8">
-        <div class="text-7xl mb-4 select-none drop-shadow-md">🦉</div>
-        <h1 class="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight transition-colors">Night's Watch Dynamic Planner</h1>
-        <p class="mt-2 text-lg text-green-600 dark:text-green-400 font-semibold tracking-wide">Created by Ravi S Karn</p>
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 dark:from-blue-600 dark:to-indigo-700 flex items-center justify-center text-2xl shadow-sm select-none">🦉</div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">Night's Watch <span class="text-blue-600 dark:text-blue-400">Dynamic Planner</span></h1>
+                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-wide">ATC 12-Hour Shift Roster Engine &middot; Prepared by <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Ravi S Karn</span></p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                13:30 &ndash; 01:30 UTC
+            </span>
+            <button onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors focus:outline-none cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            </button>
+        </div>
     </div>
+</header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Crew</p>
+                <p id="kpi-total" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">FH / SH Split</p>
+                <p id="kpi-split" class="text-2xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5">0 / 0</p>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary TSOs</p>
+                <p id="kpi-tso" class="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rule Overrides</p>
+                <p id="kpi-fallbacks" class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+            </div>
+            <div class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Control Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Input Form -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-200 dark:border-gray-700 transition-colors">
-            <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6 border-b border-gray-200 dark:border-gray-700 pb-2">Add ATCO</h2>
-            
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ATCO Name</label>
-                <input type="text" id="atco-name" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors" placeholder="e.g., JOHN SNOW">
-            </div>
+        <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Add / Merge ATCO</h2>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Auto-Uppercase</span>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="atco-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">ATCO Name</label>
+                    <input type="text" id="atco-name" onkeydown="if(event.key==='Enter') addATCO()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 text-sm font-medium placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" placeholder="e.g., JOHN SNOW">
+                </div>
 
-            <div class="mb-5">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Shift Category</label>
-                <div class="flex flex-col gap-2">
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="radio" name="shiftCategory" value="firstHalf" onchange="handleCategoryChange()" checked class="form-radio text-blue-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
-                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">First Half</span>
+                <!-- Segmented Shift Category Selector -->
+                <div class="mb-4">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Shift Category</label>
+                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="shiftCategory" value="firstHalf" onchange="handleCategoryChange()" checked class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-blue-600 dark:peer-checked:text-blue-400 peer-checked:shadow-sm transition-all">First Half</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="shiftCategory" value="secondHalf" onchange="handleCategoryChange()" class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-indigo-600 dark:peer-checked:text-indigo-400 peer-checked:shadow-sm transition-all">Second Half</div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="shiftCategory" value="special" onchange="handleCategoryChange()" class="peer sr-only">
+                            <div class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-purple-600 dark:peer-checked:text-purple-400 peer-checked:shadow-sm transition-all">Special</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-4" id="tso-checkbox-container">
+                    <label class="flex items-center justify-between bg-blue-50/70 dark:bg-blue-950/30 px-3.5 py-2.5 rounded-xl border border-blue-200/70 dark:border-blue-800/60 w-full cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors">
+                        <span class="text-xs font-semibold text-blue-900 dark:text-blue-300">Assign as Primary TSO</span>
+                        <input type="checkbox" id="primary-tso" onchange="handleTsoChange()" class="h-4 w-4 rounded text-blue-600 border-blue-300 dark:border-blue-700 focus:ring-blue-500 cursor-pointer">
                     </label>
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="radio" name="shiftCategory" value="secondHalf" onchange="handleCategoryChange()" class="form-radio text-blue-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
-                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Second Half</span>
-                    </label>
-                    <label class="inline-flex items-center cursor-pointer">
-                        <input type="radio" name="shiftCategory" value="special" onchange="handleCategoryChange()" class="form-radio text-purple-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
-                        <span class="ml-2 text-sm font-semibold text-purple-700 dark:text-purple-400">Special (Fixed Duty)</span>
-                    </label>
+                </div>
+
+                <!-- Avoid Slots Interactive Grid -->
+                <div id="regular-fields" class="mb-5 block">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Avoid Slots <span id="avoid-count" class="ml-1 text-rose-600 dark:text-rose-400 font-mono"></span></label>
+                        <button type="button" onclick="clearSlotSelection(false)" class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors cursor-pointer">Clear</button>
+                    </div>
+                    <div id="avoid-slots-grid" class="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 transition-opacity"></div>
+                </div>
+
+                <!-- Preferred Slots Interactive Grid -->
+                <div id="special-fields" class="mb-5 hidden bg-purple-50/60 dark:bg-purple-950/20 p-3.5 rounded-xl border border-purple-200/70 dark:border-purple-800/60 transition-colors">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">Preferred Slots <span id="pref-count" class="ml-1 font-mono"></span></label>
+                        <button type="button" onclick="clearSlotSelection(true)" class="text-[11px] font-semibold text-purple-500 hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer">Clear</button>
+                    </div>
+                    <p class="text-[11px] text-purple-600 dark:text-purple-400 mb-2">Click to toggle &middot; Max 4 continuous slots (2 hrs)</p>
+                    <div id="preferred-slots-grid" class="grid grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-2 rounded-lg border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-800 mb-3"></div>
+                    
+                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300 mb-1">Position Intended</label>
+                    <select id="preferred-position" class="w-full rounded-lg border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-purple-500 transition-colors cursor-pointer">
+                        <option value="TWR">TWR &mdash; Tower</option>
+                        <option value="SMC">SMC &mdash; Surface Movement</option>
+                        <option value="CLD">CLD &mdash; Clearance Delivery</option>
+                    </select>
                 </div>
             </div>
 
-            <div class="mb-5" id="tso-checkbox-container">
-                <label class="inline-flex items-center bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-md border border-blue-100 dark:border-blue-800 w-full cursor-pointer transition-colors">
-                    <input type="checkbox" id="primary-tso" onchange="handleTsoChange()" class="form-checkbox text-blue-600 h-4 w-4 bg-gray-100 dark:bg-gray-600 border-gray-300 dark:border-gray-500 cursor-pointer">
-                    <span class="ml-2 text-sm font-medium text-blue-800 dark:text-blue-300">Assign as Primary TSO</span>
-                </label>
-            </div>
-
-            <div id="regular-fields" class="mb-5 block">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Avoid Slots (Max 24)</label>
-                <p class="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-2">Single click to select. Double click to deselect.</p>
-                <select multiple id="avoid-slots" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-blue-500 transition-colors"></select>
-            </div>
-
-            <div id="special-fields" class="mb-5 hidden bg-purple-50 dark:bg-purple-900/20 p-3 rounded-md border border-purple-100 dark:border-purple-800 transition-colors">
-                <label class="block text-sm font-bold text-purple-800 dark:text-purple-300 mb-1">Preferred Slots (Mandatory)</label>
-                <p class="text-xs font-semibold text-purple-600 dark:text-purple-400 mb-2">Single click to select. Double click to deselect.<br/>(Max 4 continuous slots permitted)</p>
-                <select multiple id="preferred-slots" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-purple-500 mb-3 transition-colors"></select>
-                
-                <label class="block text-sm font-bold text-purple-800 dark:text-purple-300 mb-1">Position Intended</label>
-                <select id="preferred-position" class="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white p-2 text-sm shadow-sm focus:border-purple-500 transition-colors cursor-pointer">
-                    <option value="TWR">TWR</option>
-                    <option value="SMC">SMC</option>
-                    <option value="CLD">CLD</option>
-                </select>
-            </div>
-
-            <button onclick="addATCO()" class="w-full bg-gray-800 dark:bg-gray-700 hover:bg-black dark:hover:bg-gray-600 text-white font-bold py-2 px-4 rounded transition-colors cursor-pointer">
-                + Add ATCO to Roster
+            <button onclick="addATCO()" class="w-full bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition-all active:scale-[0.99] cursor-pointer">
+                + Add ATCO to Crew
             </button>
         </div>
 
         <!-- ATCO List & Actions -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-200 dark:border-gray-700 lg:col-span-2 flex flex-col transition-colors">
-            <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4 border-b border-gray-200 dark:border-gray-700 pb-2">Active Crew</h2>
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Active Crew Roster</h2>
+                <span class="text-xs text-slate-400 dark:text-slate-500">Toggle FH/SH inline</span>
+            </div>
             
-            <div class="flex-grow overflow-y-auto max-h-64 mb-6 border border-gray-200 dark:border-gray-700 rounded-md">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 table-fixed">
-                    <thead class="bg-gray-50 dark:bg-gray-700 transition-colors">
+            <div class="flex-grow overflow-y-auto max-h-72 mb-5 border border-slate-200/80 dark:border-slate-800 rounded-xl">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 table-fixed">
+                    <thead class="bg-slate-50 dark:bg-slate-800/80 sticky top-0 z-10">
                         <tr>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-3/12">Name</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-2/12">Type</th>
-                            <th class="px-2 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-1/12">TSO</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-4/12">Prefer/Avoid</th>
-                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-2/12">Action</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Name</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Shift</th>
+                            <th class="px-2 py-2.5 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-1/12">TSO</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Prefer / Avoid</th>
+                            <th class="px-4 py-2.5 text-right text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-2/12">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="atco-list-body" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700 transition-colors">
-                        <!-- Populated by JS -->
-                    </tbody>
+                    <tbody id="atco-list-body" class="bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
                 </table>
-                <div id="empty-state" class="p-4 text-center text-gray-400 dark:text-gray-500 text-sm italic">No ATCOs added yet.</div>
+                <div id="empty-state" class="p-8 text-center text-slate-400 dark:text-slate-500 text-sm">No ATCOs added yet. Use the form on the left to build your crew.</div>
             </div>
 
-            <div class="flex flex-col gap-3">
-                <button onclick="generateRoster()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-sm text-lg transition-colors cursor-pointer">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="generateRoster()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm text-sm tracking-wide transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     Generate 24-Slot Roster
                 </button>
-                <button id="export-btn" onclick="exportPDF()" class="hidden w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-sm transition-colors cursor-pointer">
-                    Export ATCO Roster to PDF
+                <button id="export-btn" onclick="exportPDF()" class="hidden w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm text-sm tracking-wide transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Export Roster to PDF
                 </button>
             </div>
 
             <!-- Compilation Logs -->
-            <div id="logs-container" class="mt-4 hidden border dark:border-gray-700 rounded-md p-4 bg-gray-900 dark:bg-black text-gray-100 font-mono text-sm shadow-inner overflow-y-auto max-h-40 transition-colors">
-                <h3 class="text-white font-bold mb-2">Engine Execution Logs</h3>
-                <div class="flex gap-4 mb-2">
-                    <span class="text-yellow-400">Emergency Fallbacks: <span id="log-fallbacks">0</span></span>
+            <div id="logs-container" class="mt-4 hidden border border-slate-800 rounded-xl p-4 bg-slate-950 text-slate-200 font-mono text-xs shadow-inner overflow-y-auto max-h-40">
+                <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
+                    <h3 class="text-slate-100 font-bold tracking-wide uppercase text-[11px]">Engine Execution Logs</h3>
+                    <span class="text-amber-400 font-semibold">Emergency Fallbacks: <span id="log-fallbacks">0</span></span>
                 </div>
-                <ul id="log-details" class="text-xs space-y-1"></ul>
+                <ul id="log-details" class="space-y-1 leading-relaxed"></ul>
             </div>
         </div>
     </div>
 
     <!-- Roster View -->
-    <div id="roster-view-container" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden border border-gray-200 dark:border-gray-700 transition-colors">
-        <div class="bg-gray-800 dark:bg-gray-900 px-6 py-4 transition-colors">
-            <h2 class="text-xl font-bold text-white">Daily Deployment Timeline</h2>
+    <section id="roster-view-container" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/80 dark:border-slate-800">
+        <div class="bg-slate-900 dark:bg-slate-950 px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+            <div>
+                <h2 class="text-base font-bold text-white tracking-tight">Daily Deployment Timeline</h2>
+                <p class="text-xs text-slate-400">24 discrete 30-minute intervals &middot; Color-coded by controller</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-mono">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">1330-1730 Common</span>
+                <span class="px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/60">1730-2130 FH Only</span>
+                <span class="px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">2130-0130 SH Only</span>
+            </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border-collapse">
-                <thead class="bg-gray-50 dark:bg-gray-700 transition-colors">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 border-collapse">
+                <thead class="bg-slate-50 dark:bg-slate-800/90 sticky top-0 z-10">
                     <tr>
-                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-left text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-32 bg-gray-100 dark:bg-gray-800">Time (UTC)</th>
-                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">TWR</th>
-                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">SMC</th>
-                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-gray-700 dark:text-gray-200 uppercase tracking-wider w-1/5">CLD</th>
-                        <th class="px-6 py-3 border border-gray-200 dark:border-gray-600 text-center text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider w-1/5 bg-blue-50 dark:bg-blue-900/30">TSO</th>
+                        <th class="px-5 py-3 border border-slate-200 dark:border-slate-700 text-left text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider w-36 bg-slate-100 dark:bg-slate-800">Time (UTC)</th>
+                        <th class="px-5 py-3 border border-slate-200 dark:border-slate-700 text-center text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider w-1/5">TWR</th>
+                        <th class="px-5 py-3 border border-slate-200 dark:border-slate-700 text-center text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider w-1/5">SMC</th>
+                        <th class="px-5 py-3 border border-slate-200 dark:border-slate-700 text-center text-[11px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider w-1/5">CLD</th>
+                        <th class="px-5 py-3 border border-slate-200 dark:border-slate-700 text-center text-[11px] font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider w-1/5 bg-blue-50/70 dark:bg-blue-950/40">TSO</th>
                     </tr>
                 </thead>
-                <tbody id="roster-table-body" class="divide-y divide-gray-200 dark:divide-gray-700 transition-colors">
-                    <!-- Populated by JS -->
-                </tbody>
+                <tbody id="roster-table-body" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
             </table>
         </div>
-    </div>
-</div>
+    </section>
+</main>
 
 <script>
     // --- State & Constants ---
     let atcos = [];
     let rosterGrid = [];
     let generationLogs = { fallbacks: 0, details: [] };
+    let selectedAvoidSlots = new Set();
+    let selectedPreferredSlots = new Set();
     const POSITIONS = ['TWR', 'SMC', 'CLD', 'TSO'];
-    const DUMMY_COMBINED = { name: 'COMBINED', isDummy: true }; // Special constant for SMC/CLD combination
+    const DUMMY_COMBINED = { name: 'COMBINED', isDummy: true };
     
+    function showToast(message, type = 'warning') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+            warning: 'bg-amber-50 dark:bg-amber-950/90 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200',
+            error: 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200',
+            success: 'bg-emerald-50 dark:bg-emerald-950/90 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+        };
+        const toast = document.createElement('div');
+        toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-start justify-between gap-3 ${colors[type] || colors.warning}`;
+        toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100 font-bold leading-none">&times;</button>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+    }
+
     function getSlotTimeRaw(index) {
         let totalMins = 13 * 60 + 30 + (index * 30);
         let h = Math.floor(totalMins / 60) % 24;
@@ -223,23 +342,67 @@
         return false;
     }
 
-    // --- DOM Init & Auto-Load Sample ---
-    document.addEventListener('DOMContentLoaded', () => {
-        const avoidSelect = document.getElementById('avoid-slots');
-        const prefSelect = document.getElementById('preferred-slots');
-        
-        if (avoidSelect && prefSelect) {
-            for (let i = 0; i < 24; i++) {
-                let timeStr = getSlotTimeRange(i);
-                avoidSelect.add(new Option(timeStr, i));
-                prefSelect.add(new Option(timeStr, i));
-            }
-            setupCustomSelect('avoid-slots', false);
-            setupCustomSelect('preferred-slots', true);
+    // --- Interactive Slot Grid Rendering ---
+    function renderSlotGrids() {
+        const isTso = document.getElementById('primary-tso').checked;
+        const avoidGrid = document.getElementById('avoid-slots-grid');
+        const prefGrid = document.getElementById('preferred-slots-grid');
+
+        if (avoidGrid) {
+            avoidGrid.classList.toggle('opacity-40', isTso);
+            avoidGrid.classList.toggle('pointer-events-none', isTso);
+            avoidGrid.innerHTML = Array.from({ length: 24 }, (_, i) => {
+                const active = selectedAvoidSlots.has(i);
+                const cls = active
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400 dark:hover:border-rose-500';
+                return `<button type="button" onclick="toggleSlot(${i}, false)" class="px-1.5 py-1.5 rounded-lg border font-mono text-[11px] font-semibold transition-all cursor-pointer ${cls}">${getSlotTimeRange(i)}</button>`;
+            }).join('');
+            document.getElementById('avoid-count').textContent = selectedAvoidSlots.size ? `(${selectedAvoidSlots.size})` : '';
         }
 
-        // PRE-LOAD THE LOW-MANPOWER MERGED SAMPLE 
-        // ATCO 'A' is First Half TSO, but also has a Special Duty assigned to CLD for the first 1 hour (slots 0,1)
+        if (prefGrid) {
+            prefGrid.innerHTML = Array.from({ length: 24 }, (_, i) => {
+                const active = selectedPreferredSlots.has(i);
+                const cls = active
+                    ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-purple-200/80 dark:border-purple-800/60 hover:border-purple-500';
+                return `<button type="button" onclick="toggleSlot(${i}, true)" class="px-1.5 py-1.5 rounded-lg border font-mono text-[11px] font-semibold transition-all cursor-pointer ${cls}">${getSlotTimeRange(i)}</button>`;
+            }).join('');
+            document.getElementById('pref-count').textContent = selectedPreferredSlots.size ? `(${selectedPreferredSlots.size})` : '';
+        }
+    }
+
+    function toggleSlot(index, isPreferred) {
+        if (isPreferred) {
+            if (selectedPreferredSlots.has(index)) {
+                selectedPreferredSlots.delete(index);
+            } else {
+                const candidate = [...selectedPreferredSlots, index];
+                if (exceedsMaxContinuous(candidate, 4)) {
+                    showToast("Operational Restriction: Maximum 4 continuous Preferred Slots (2 Hours) permitted.", "warning");
+                    return;
+                }
+                selectedPreferredSlots.add(index);
+            }
+        } else {
+            if (document.getElementById('primary-tso').checked) return;
+            if (selectedAvoidSlots.has(index)) selectedAvoidSlots.delete(index);
+            else selectedAvoidSlots.add(index);
+        }
+        renderSlotGrids();
+    }
+
+    function clearSlotSelection(isPreferred) {
+        if (isPreferred) selectedPreferredSlots.clear();
+        else selectedAvoidSlots.clear();
+        renderSlotGrids();
+    }
+
+    // --- DOM Init & Auto-Load Sample ---
+    document.addEventListener('DOMContentLoaded', () => {
+        renderSlotGrids();
+
         if (atcos.length === 0) {
             const sampleSet = [
                 { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
@@ -269,54 +432,10 @@
         }
     });
 
-    function setupCustomSelect(selectId, isPreferred) {
-        const select = document.getElementById(selectId);
-        if (!select) return; 
-        
-        let lastClickTime = 0;
-        let lastClickedOption = null;
-
-        select.addEventListener('mousedown', function(e) {
-            e.preventDefault(); 
-            if (select.disabled) return;
-            
-            if (e.target.tagName === 'OPTION') {
-                const currentTime = new Date().getTime();
-                const timeDiff = currentTime - lastClickTime;
-                
-                if (lastClickedOption === e.target && timeDiff < 400) {
-                    e.target.selected = false;
-                    lastClickTime = 0; 
-                } else {
-                    e.target.selected = true;
-                    lastClickTime = currentTime;
-                    if (isPreferred) validateContinuous(select, e.target);
-                }
-                lastClickedOption = e.target;
-                select.focus();
-            }
-        });
-    }
-
-    function validateContinuous(selectElement, changedOption) {
-        let selected = Array.from(selectElement.selectedOptions).map(o => parseInt(o.value));
-        if (exceedsMaxContinuous(selected, 4)) {
-            alert("Operational Restriction: You can only select a maximum of 4 continuous Preferred Slots (2 Hours).");
-            changedOption.selected = false; 
-        }
-    }
-
     function handleTsoChange() {
         const isTso = document.getElementById('primary-tso').checked;
-        const avoidSlots = document.getElementById('avoid-slots');
-        avoidSlots.disabled = isTso;
-        
-        if (isTso) {
-            avoidSlots.classList.add('opacity-50', 'bg-gray-100', 'dark:bg-gray-800', 'cursor-not-allowed');
-            Array.from(avoidSlots.options).forEach(opt => opt.selected = false);
-        } else {
-            avoidSlots.classList.remove('opacity-50', 'bg-gray-100', 'dark:bg-gray-800', 'cursor-not-allowed');
-        }
+        if (isTso) selectedAvoidSlots.clear();
+        renderSlotGrids();
     }
 
     function handleCategoryChange() {
@@ -332,20 +451,19 @@
             document.getElementById('tso-checkbox-container').classList.add('opacity-50');
             regularFields.classList.add('hidden');
             specialFields.classList.remove('hidden');
-            handleTsoChange(); 
         } else {
             tsoCheckbox.disabled = false;
             document.getElementById('tso-checkbox-container').classList.remove('opacity-50');
             regularFields.classList.remove('hidden');
             specialFields.classList.add('hidden');
-            handleTsoChange(); 
         }
+        handleTsoChange();
     }
 
     function addATCO() {
         const nameInput = document.getElementById('atco-name');
         const name = nameInput.value.trim().toUpperCase();
-        if (!name) return alert("Please enter ATCO name.");
+        if (!name) return showToast("Please enter an ATCO name.", "error");
 
         const category = document.querySelector('input[name="shiftCategory"]:checked').value;
         const isSpecial = category === 'special';
@@ -353,29 +471,24 @@
         let avoidSlots = [], preferredSlots = [], preferredPosition = null, isTso = false;
 
         if (isSpecial) {
-            let prefOpts = document.getElementById('preferred-slots').selectedOptions;
-            preferredSlots = Array.from(prefOpts).map(o => parseInt(o.value));
+            preferredSlots = Array.from(selectedPreferredSlots).sort((a, b) => a - b);
             preferredPosition = document.getElementById('preferred-position').value;
-            if (preferredSlots.length === 0) return alert("Special ATCOs must have at least one preferred slot.");
+            if (preferredSlots.length === 0) return showToast("Special ATCOs must have at least one preferred slot.", "error");
         } else {
-            let avoidOpts = document.getElementById('avoid-slots').selectedOptions;
-            avoidSlots = Array.from(avoidOpts).map(o => parseInt(o.value));
+            avoidSlots = Array.from(selectedAvoidSlots).sort((a, b) => a - b);
             isTso = document.getElementById('primary-tso').checked;
         }
 
-        // --- IDENTITY MERGE LOGIC WITH VALIDATION ---
         let existingAtco = atcos.find(a => a.name === name);
         
         if (existingAtco) {
             if (isSpecial) {
-                // Prevent silently overwriting a different Special position
                 if (existingAtco.preferredPosition && existingAtco.preferredPosition !== preferredPosition) {
-                    return alert(`${name} already has Special Duty on ${existingAtco.preferredPosition}. Remove the ATCO first to change their Special position.`);
+                    return showToast(`${name} already has Special Duty on ${existingAtco.preferredPosition}. Remove first to change position.`, "error");
                 }
-                // Validate 4-continuous-slot limit across combined slots
                 const mergedSlots = [...new Set([...existingAtco.preferredSlots, ...preferredSlots])].sort((a, b) => a - b);
                 if (exceedsMaxContinuous(mergedSlots, 4)) {
-                    return alert(`Operational Restriction: Merging these slots for ${name} exceeds the maximum of 4 continuous Preferred Slots (2 Hours).`);
+                    return showToast(`Merging these slots for ${name} exceeds the 4 continuous slots (2 hr) limit.`, "error");
                 }
                 existingAtco.preferredSlots = mergedSlots;
                 existingAtco.preferredPosition = preferredPosition;
@@ -384,19 +497,21 @@
                 existingAtco.isTso = isTso;
                 existingAtco.avoidSlots = [...new Set([...existingAtco.avoidSlots, ...avoidSlots])].sort((a, b) => a - b);
             }
+            showToast(`Updated and merged profile for ${name}.`, "success");
         } else {
             atcos.push({
                 id: Date.now().toString() + Math.random().toString(),
                 name, category, isTso, avoidSlots, preferredSlots, preferredPosition,
                 minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
             });
+            showToast(`Added ${name} to active crew.`, "success");
         }
 
         nameInput.value = '';
-        Array.from(document.getElementById('avoid-slots').options).forEach(opt => opt.selected = false);
-        Array.from(document.getElementById('preferred-slots').options).forEach(opt => opt.selected = false);
+        selectedAvoidSlots.clear();
+        selectedPreferredSlots.clear();
         document.getElementById('primary-tso').checked = false;
-        handleTsoChange(); 
+        handleTsoChange();
         renderATCOList();
     }
 
@@ -413,71 +528,85 @@
         }
     }
 
+    function updateKPIs() {
+        const fh = atcos.filter(a => a.category === 'firstHalf').length;
+        const sh = atcos.filter(a => a.category === 'secondHalf').length;
+        const tsos = atcos.filter(a => a.isTso).length;
+        document.getElementById('kpi-total').textContent = atcos.length;
+        document.getElementById('kpi-split').textContent = `${fh} / ${sh}`;
+        document.getElementById('kpi-tso').textContent = tsos;
+    }
+
     function renderATCOList() {
         const tbody = document.getElementById('atco-list-body');
         const emptyState = document.getElementById('empty-state');
-        tbody.innerHTML = '';
+        updateKPIs();
         
         if (atcos.length === 0) {
+            tbody.innerHTML = '';
             emptyState.classList.remove('hidden');
-        } else {
-            emptyState.classList.add('hidden');
-            atcos.forEach(atco => {
-                
-                // Construct Badge display allowing mixed categories
-                let badge = '';
-                if (atco.category === 'special') {
-                    badge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">Special</span>';
-                } else {
-                    badge = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${atco.category === 'firstHalf' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200' : 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200'}">${atco.category === 'firstHalf' ? 'First Half' : 'Second Half'}</span>`;
-                    if (atco.preferredSlots.length > 0) {
-                        badge += ' <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 ml-1">Special</span>';
-                    }
-                }
-                
-                let tsoBadge = atco.isTso ? '<span class="text-green-600 font-bold">✓</span>' : '<span class="text-gray-400 dark:text-gray-600 font-bold">-</span>';
-                
-                // Construct slots view
-                let slotsStrArr = [];
-                if (atco.preferredSlots.length > 0) slotsStrArr.push(`Pref ${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}`);
-                if (atco.avoidSlots.length > 0) slotsStrArr.push(`Avoid: ${atco.avoidSlots.join(', ')}`);
-                
-                let slotsStr = slotsStrArr.length > 0 ? slotsStrArr.join(' | ') : '-';
-                let slotsClass = 'text-gray-400 dark:text-gray-600 font-bold';
-                if (atco.preferredSlots.length > 0 && atco.avoidSlots.length > 0) slotsClass = 'text-indigo-600 dark:text-indigo-400';
-                else if (atco.preferredSlots.length > 0) slotsClass = 'text-green-600 dark:text-green-400';
-                else if (atco.avoidSlots.length > 0) slotsClass = 'text-red-600 dark:text-red-400';
-                
-                let slotsDisplay = `<span class="font-semibold text-xs block truncate w-full ${slotsClass}" title="${slotsStr}">${slotsStr}</span>`;
-                let actionButtons = `<button onclick="removeATCO('${atco.id}')" class="text-red-600 dark:text-red-400 font-bold hover:underline mr-4 focus:outline-none cursor-pointer">Remove</button>`;
-
-                if (atco.category !== 'special') {
-                    let isSecondHalf = atco.category === 'secondHalf';
-                    actionButtons += `
-                        <button onclick="toggleShift('${atco.id}')" title="Swap First/Second Half" class="relative inline-flex items-center h-6 w-12 rounded-full transition-colors focus:outline-none shadow-inner cursor-pointer ${isSecondHalf ? 'bg-indigo-500' : 'bg-blue-400 dark:bg-blue-500'}">
-                            <span class="absolute left-1.5 text-[10px] font-bold text-white select-none ${isSecondHalf ? 'block' : 'hidden'}">SH</span>
-                            <span class="absolute right-1.5 text-[10px] font-bold text-white select-none ${isSecondHalf ? 'hidden' : 'block'}">FH</span>
-                            <span class="inline-block z-10 w-4 h-4 transform bg-white rounded-full shadow transition-transform ${isSecondHalf ? 'translate-x-7' : 'translate-x-1'}"></span>
-                        </button>
-                    `;
-                }
-                
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title="${atco.name}">${atco.name}</td>
-                        <td class="px-4 py-2 whitespace-nowrap">${badge}</td>
-                        <td class="px-2 py-2 whitespace-nowrap text-center">${tsoBadge}</td>
-                        <td class="px-4 py-2 whitespace-nowrap">${slotsDisplay}</td>
-                        <td class="px-4 py-2 whitespace-nowrap text-sm"><div class="flex items-center">${actionButtons}</div></td>
-                    </tr>
-                `;
-            });
+            return;
         }
+
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = atcos.map(atco => {
+            let badge = '';
+            if (atco.category === 'special') {
+                badge = '<span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300">Special</span>';
+            } else {
+                const isFH = atco.category === 'firstHalf';
+                badge = `<span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md ${isFH ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300'}">${isFH ? 'First Half' : 'Second Half'}</span>`;
+                if (atco.preferredSlots.length > 0) {
+                    badge += ' <span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 ml-1">+ Special</span>';
+                }
+            }
+            
+            let tsoBadge = atco.isTso
+                ? '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-xs font-bold">✓</span>'
+                : '<span class="text-slate-300 dark:text-slate-600 font-bold">&ndash;</span>';
+            
+            let slotsStrArr = [];
+            if (atco.preferredSlots.length > 0) slotsStrArr.push(`Pref ${atco.preferredPosition}: ${atco.preferredSlots.join(', ')}`);
+            if (atco.avoidSlots.length > 0) slotsStrArr.push(`Avoid: ${atco.avoidSlots.join(', ')}`);
+            
+            let slotsStr = slotsStrArr.length > 0 ? slotsStrArr.join(' | ') : '—';
+            let slotsClass = 'text-slate-400 dark:text-slate-600';
+            if (atco.preferredSlots.length > 0 && atco.avoidSlots.length > 0) slotsClass = 'text-indigo-600 dark:text-indigo-400';
+            else if (atco.preferredSlots.length > 0) slotsClass = 'text-emerald-600 dark:text-emerald-400';
+            else if (atco.avoidSlots.length > 0) slotsClass = 'text-rose-600 dark:text-rose-400';
+            
+            let toggleBtn = '';
+            if (atco.category !== 'special') {
+                let isSecondHalf = atco.category === 'secondHalf';
+                toggleBtn = `
+                    <button onclick="toggleShift('${atco.id}')" title="Swap First/Second Half" class="relative inline-flex items-center h-5 w-11 rounded-full transition-colors focus:outline-none cursor-pointer ${isSecondHalf ? 'bg-indigo-500' : 'bg-blue-500'}">
+                        <span class="absolute left-1.5 text-[9px] font-bold text-white select-none ${isSecondHalf ? 'block' : 'hidden'}">SH</span>
+                        <span class="absolute right-1.5 text-[9px] font-bold text-white select-none ${isSecondHalf ? 'hidden' : 'block'}">FH</span>
+                        <span class="inline-block z-10 w-3.5 h-3.5 transform bg-white rounded-full shadow transition-transform ${isSecondHalf ? 'translate-x-6' : 'translate-x-1'}"></span>
+                    </button>`;
+            }
+            
+            return `
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                    <td class="px-4 py-2.5 whitespace-nowrap text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" title="${atco.name}">${atco.name}</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap">${badge}</td>
+                    <td class="px-2 py-2.5 whitespace-nowrap text-center">${tsoBadge}</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap"><span class="font-mono font-medium text-xs block truncate w-full ${slotsClass}" title="${slotsStr}">${slotsStr}</span></td>
+                    <td class="px-4 py-2.5 whitespace-nowrap text-right">
+                        <div class="flex items-center justify-end gap-3">
+                            ${toggleBtn}
+                            <button onclick="removeATCO('${atco.id}')" title="Remove ATCO" class="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+        }).join('');
     }
 
     // --- Core Unified Solver Engine ---
     function generateRoster() {
-        if (atcos.length === 0) return alert("Add at least one ATCO.");
+        if (atcos.length === 0) return showToast("Add at least one ATCO before generating.", "error");
 
         rosterGrid = Array.from({length: 24}, () => ({ TWR: null, SMC: null, CLD: null, TSO: null }));
         generationLogs = { fallbacks: 0, details: [] };
@@ -488,19 +617,15 @@
             a.lastPosition = null;
         });
 
-        // Pre-calculate baseline manpower counts for dynamic combining logic
         let fhNonTso = atcos.filter(a => a.category === 'firstHalf' && !a.isTso && a.category !== 'special').length;
         let shNonTso = atcos.filter(a => a.category === 'secondHalf' && !a.isTso && a.category !== 'special').length;
 
         for (let slot = 0; slot < 24; slot++) {
-            
-            // Assess effective non-TSO workforce available for the current slot
             let activeNonTso = 0;
-            if (slot >= 0 && slot <= 7) activeNonTso = fhNonTso + shNonTso; // Common overlap period
-            else if (slot >= 8 && slot <= 15) activeNonTso = fhNonTso;      // First half exclusive
-            else activeNonTso = shNonTso;                                   // Second half exclusive
+            if (slot >= 0 && slot <= 7) activeNonTso = fhNonTso + shNonTso;
+            else if (slot >= 8 && slot <= 15) activeNonTso = fhNonTso;
+            else activeNonTso = shNonTso;
 
-            // If 3 or fewer non-TSO operators are available, we must structurally combine SMC and CLD
             let combineSmcCld = activeNonTso <= 3;
             
             // 1. Process Special ATCOs first (with collision & break checks)
@@ -509,19 +634,19 @@
                 if (POSITIONS.includes(sp.preferredPosition) && sp.preferredPosition !== 'TSO') {
                     if (rosterGrid[slot][sp.preferredPosition] !== null) {
                         generationLogs.fallbacks++;
-                        generationLogs.details.push(`<span class="text-red-500 font-bold">[Slot ${slot}] Special Duty Conflict: ${sp.name} skipped on ${sp.preferredPosition} (already occupied by ${rosterGrid[slot][sp.preferredPosition].name})</span>`);
+                        generationLogs.details.push(`<span class="text-rose-400 font-bold">[Slot ${slot}] Special Duty Conflict: ${sp.name} skipped on ${sp.preferredPosition} (already occupied by ${rosterGrid[slot][sp.preferredPosition].name})</span>`);
                         return;
                     }
                     if (sp.lastPosition !== null && sp.lastPosition !== sp.preferredPosition && sp.continuousSlots > 0) {
                         generationLogs.fallbacks++;
-                        generationLogs.details.push(`<span class="text-yellow-500 dark:text-yellow-400 font-bold">[Slot ${slot}] Break Override (Special): ${sp.name} transitioned directly from ${sp.lastPosition} to ${sp.preferredPosition}</span>`);
+                        generationLogs.details.push(`<span class="text-amber-400 font-bold">[Slot ${slot}] Break Override (Special): ${sp.name} transitioned directly from ${sp.lastPosition} to ${sp.preferredPosition}</span>`);
                     }
                     rosterGrid[slot][sp.preferredPosition] = sp;
                     updateStateAssign(sp, sp.preferredPosition);
                 }
             });
 
-            // 2. Dynamic User Hierarchy: Standard consoles prioritized before TSO (Rule 4)
+            // 2. Dynamic User Hierarchy: Standard consoles prioritized before TSO
             let order = ['TWR', 'SMC', 'CLD'];
             if (slot > 0) {
                 order.sort((p1, p2) => {
@@ -537,28 +662,23 @@
             for (let pos of order) {
                 if (rosterGrid[slot][pos] !== null) continue;
 
-                // Execute exceptional COMBINED rule 
                 if (combineSmcCld && pos === 'CLD') {
                     rosterGrid[slot][pos] = DUMMY_COMBINED;
                     continue;
                 }
 
-                // Filter out purely "special" category ATCOs, but KEEP merged ATCOs in the regular pool
                 let pool = atcos.filter(a => a.category !== 'special');
                 let assignedThisSlot = Object.values(rosterGrid[slot]).filter(v => v !== null && !v.isDummy);
-                
-                // If a merged ATCO was already assigned their special duty above, they get filtered out here
                 pool = pool.filter(a => !assignedThisSlot.includes(a));
 
                 if (pos === 'TSO') pool = pool.filter(a => a.isTso);
 
                 if (pool.length === 0) {
                     generationLogs.fallbacks++;
-                    generationLogs.details.push(`<span class="text-red-500 font-bold bg-red-100 dark:bg-red-900/50 px-1 rounded">[Slot ${slot}] UNMANNED CONSOLE: Insufficient staff available for ${pos}</span>`);
+                    generationLogs.details.push(`<span class="text-rose-400 font-bold">[Slot ${slot}] UNMANNED CONSOLE: Insufficient staff available for ${pos}</span>`);
                     continue; 
                 }
 
-                // THE STAGGER MATRIX SCORING
                 let scoredPool = pool.map(a => {
                     let score = (a.minsWorked * 10) + Math.floor(Math.random() * 10);
                     
@@ -598,27 +718,25 @@
 
                 if (best.isWrongHalf) {
                     generationLogs.fallbacks++;
-                    generationLogs.details.push(`<span class="text-purple-500 dark:text-purple-400 font-bold">[Slot ${slot}] Segregation Override: ${best.atco.name} pulled from off-shift to man ${pos}</span>`);
+                    generationLogs.details.push(`<span class="text-purple-400 font-bold">[Slot ${slot}] Segregation Override: ${best.atco.name} pulled from off-shift to man ${pos}</span>`);
                 } else if (!best.legalHours) {
                     generationLogs.fallbacks++;
-                    generationLogs.details.push(`<span class="text-red-500 dark:text-red-400 font-bold">[Slot ${slot}] Exhaustion Override: ${best.atco.name} breached 2hr limit on ${pos}</span>`);
+                    generationLogs.details.push(`<span class="text-rose-400 font-bold">[Slot ${slot}] Exhaustion Override: ${best.atco.name} breached 2hr limit on ${pos}</span>`);
                 } else if (!best.legalBreak) {
                     generationLogs.fallbacks++;
-                    generationLogs.details.push(`<span class="text-yellow-500 dark:text-yellow-400 font-bold">[Slot ${slot}] Break Override: ${best.atco.name} forced to ${pos}</span>`);
+                    generationLogs.details.push(`<span class="text-amber-400 font-bold">[Slot ${slot}] Break Override: ${best.atco.name} forced to ${pos}</span>`);
                 } else if (best.avoids) {
                     generationLogs.fallbacks++;
-                    generationLogs.details.push(`<span class="text-orange-500 dark:text-orange-400">[Slot ${slot}] Avoid Override: ${best.atco.name} mapped to avoided slot for ${pos}</span>`);
+                    generationLogs.details.push(`<span class="text-orange-400">[Slot ${slot}] Avoid Override: ${best.atco.name} mapped to avoided slot for ${pos}</span>`);
                 }
             } 
 
-            // Reset continuous slots for rested operators
             let workingThisSlot = Object.values(rosterGrid[slot]).filter(v => v !== null && !v.isDummy);
             atcos.forEach(a => {
                 if (!workingThisSlot.includes(a)) {
                     a.continuousSlots = 0;
                 }
             });
-
         } 
         renderRosterUI();
         renderLogs();
@@ -635,9 +753,13 @@
         container.classList.remove('hidden');
         document.getElementById('log-fallbacks').innerText = generationLogs.fallbacks;
         
+        const kpiFallbacks = document.getElementById('kpi-fallbacks');
+        kpiFallbacks.textContent = generationLogs.fallbacks;
+        kpiFallbacks.className = `text-2xl font-extrabold font-mono mt-0.5 ${generationLogs.fallbacks === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`;
+
         const detailsUl = document.getElementById('log-details');
         if (generationLogs.details.length === 0) {
-            detailsUl.innerHTML = '<li class="text-green-500 dark:text-green-400 font-bold">Perfect compilation. 0 Rule Overrides.</li>';
+            detailsUl.innerHTML = '<li class="text-emerald-400 font-semibold">✓ Perfect compilation. 0 Rule Overrides.</li>';
         } else {
             detailsUl.innerHTML = generationLogs.details.map(d => `<li>${d}</li>`).join('');
         }
@@ -651,10 +773,11 @@
         
         for (let r = 0; r < 24; r++) {
             let tr = document.createElement('tr');
-            tr.className = r % 2 === 0 ? 'bg-white dark:bg-gray-800' : 'bg-gray-50 dark:bg-gray-800/80';
+            const isShiftBoundary = (r === 8 || r === 16);
+            tr.className = `${r % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/70 dark:bg-slate-900/60'} ${isShiftBoundary ? 'border-t-2 border-t-blue-500/60 dark:border-t-blue-400/50' : ''}`;
             
             let tdTime = document.createElement('td');
-            tdTime.className = "px-6 py-2 border border-gray-200 dark:border-gray-600 whitespace-nowrap text-xs font-medium text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-700";
+            tdTime.className = "px-5 py-2 border border-slate-200 dark:border-slate-800 whitespace-nowrap text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70";
             tdTime.innerText = getSlotTimeRange(r);
             tr.appendChild(tdTime);
 
@@ -665,7 +788,7 @@
 
                 let atco = rosterGrid[r][pos];
                 let td = document.createElement('td');
-                td.className = "border border-gray-200 dark:border-gray-600 text-center text-xs font-bold p-0 relative h-10";
+                td.className = "border border-slate-200 dark:border-slate-800 text-center text-xs font-bold p-1 relative h-11";
                 
                 if (atco) {
                     let span = 1;
@@ -682,22 +805,22 @@
                     
                     if (atco.isDummy) {
                         td.innerHTML = `
-                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-sm bg-gray-200 dark:bg-gray-700 border-l-4 border-gray-400 text-gray-500 dark:text-gray-400">
-                                <span class="text-[10px] opacity-80 block mb-1">${startTime} - ${endTime}</span>
-                                <span class="font-bold text-xs text-center leading-tight">Combined<br/>with SMC</span>
+                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 border border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400">
+                                <span class="font-mono text-[10px] opacity-75 block mb-0.5">${startTime} - ${endTime}</span>
+                                <span class="font-semibold text-[11px] leading-tight">Combined with SMC</span>
                             </div>
                         `;
                     } else {
                         let colorCode = stringToColorHex(atco.name);
                         td.innerHTML = `
-                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-sm text-gray-900 dark:text-gray-100" style="background-color: ${colorCode}40; border-left: 4px solid ${colorCode}">
-                                <span class="text-[10px] opacity-80 block mb-1">${startTime} - ${endTime}</span>
-                                <span>${atco.name}</span>
+                            <div class="h-full w-full flex flex-col items-center justify-center p-2 rounded-lg text-slate-900 dark:text-slate-100 transition-transform hover:scale-[1.01]" style="background-color: ${colorCode}38; border-left: 4px solid ${colorCode}">
+                                <span class="font-mono text-[10px] opacity-75 block mb-0.5">${startTime} - ${endTime}</span>
+                                <span class="text-xs font-extrabold tracking-wide">${atco.name}</span>
                             </div>
                         `;
                     }
                 } else {
-                    td.innerHTML = `<span class="text-gray-300 dark:text-gray-600">-</span>`;
+                    td.innerHTML = `<span class="text-slate-300 dark:text-slate-700">&ndash;</span>`;
                 }
                 tr.appendChild(td);
             }
@@ -744,7 +867,6 @@
         
         doc.setFontSize(16); doc.text("Night's Watch Duty Roster", 14, 15);
         
-        // Formatting the date to explicitly place Date before Month (DD MMM YYYY, Time)
         const now = new Date();
         const day = String(now.getDate()).padStart(2, '0');
         const month = now.toLocaleString('default', { month: 'short' }); 
