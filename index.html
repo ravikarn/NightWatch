@@ -3,30 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Night's Watch Duty Roster</title>
+    <title>ATC 24-Hour Dynamic Roster Planner</title>
     
     <!-- Owl Emoji Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦉</text></svg>">
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace']
-                    }
-                }
-            }
-        };
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = { darkMode: 'class' };
+        }
     </script>
     
     <!-- jsPDF & AutoTable -->
@@ -34,13 +21,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     
     <style>
-        /* Slim custom scrollbars */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
 
-        /* Toast animation */
         @keyframes slideIn {
             from { opacity: 0; transform: translateY(-10px) scale(0.98); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -78,21 +63,34 @@
 <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
 <!-- Top Navigation Bar -->
-<header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+<header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 dark:from-blue-600 dark:to-indigo-700 flex items-center justify-center text-2xl shadow-sm select-none">🦉</div>
+            <div id="header-icon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 dark:from-blue-600 dark:to-indigo-700 flex items-center justify-center text-2xl shadow-sm select-none">🦉</div>
             <div>
-                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">Night's Watch <span class="text-blue-600 dark:text-blue-400">Dynamic Planner</span></h1>
-                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-wide">ATC 12-Hour Shift Roster Engine &middot; Prepared by <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Ravi S Karn</span></p>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                    <span id="header-title">Night's Watch</span> <span class="text-blue-600 dark:text-blue-400">Dynamic Planner</span>
+                </h1>
+                <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-wide">
+                    <span id="header-subtitle">12-Hour Shift Roster Engine</span> &middot; Prepared by <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Ravi S Karn</span>
+                </p>
             </div>
         </div>
 
-        <div class="flex items-center gap-3">
-            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                13:30 &ndash; 01:30 UTC
-            </span>
+        <!-- 3-Way Shift Mode Switcher -->
+        <div class="flex items-center gap-2.5">
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80" role="tablist">
+                <button type="button" id="tab-morning" onclick="switchShift('morning')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                    🌅 Morning
+                </button>
+                <button type="button" id="tab-afternoon" onclick="switchShift('afternoon')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                    ☀️ Afternoon
+                </button>
+                <button type="button" id="tab-night" onclick="switchShift('night')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                    🦉 Night
+                </button>
+            </div>
+
             <button onclick="toggleTheme()" aria-label="Toggle Theme" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors focus:outline-none cursor-pointer">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
@@ -120,7 +118,7 @@
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">FH / SH Split</p>
+                <p id="kpi-split-label" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">FH / SH Split</p>
                 <p id="kpi-split" class="text-2xl font-extrabold font-mono text-blue-600 dark:text-blue-400 mt-0.5">0 / 0</p>
             </div>
             <div class="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
@@ -129,7 +127,7 @@
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary TSOs</p>
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary TSOs <span id="kpi-tso-req" class="font-mono text-[10px] text-slate-400"></span></p>
                 <p id="kpi-tso" class="text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">0</p>
             </div>
             <div class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
@@ -155,7 +153,7 @@
             <div>
                 <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Add / Merge ATCO</h2>
-                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">Auto-Uppercase</span>
+                    <span id="shift-window-pill" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">1330-0130 UTC</span>
                 </div>
                 
                 <div class="mb-4">
@@ -163,15 +161,15 @@
                     <input type="text" id="atco-name" onkeydown="if(event.key==='Enter') addATCO()" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 text-sm font-medium placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" placeholder="e.g., JOHN SNOW">
                 </div>
 
-                <!-- Segmented Shift Category Selector -->
+                <!-- Adaptive Shift Category Selector -->
                 <div class="mb-4">
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Shift Category</label>
-                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+                    <div id="category-selector-grid" class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
                         <label class="cursor-pointer">
                             <input type="radio" name="shiftCategory" value="firstHalf" onchange="handleCategoryChange()" checked class="peer sr-only">
-                            <div class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-blue-600 dark:peer-checked:text-blue-400 peer-checked:shadow-sm transition-all">First Half</div>
+                            <div id="cat-primary-label" class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-blue-600 dark:peer-checked:text-blue-400 peer-checked:shadow-sm transition-all">First Half</div>
                         </label>
-                        <label class="cursor-pointer">
+                        <label id="cat-second-half-wrap" class="cursor-pointer">
                             <input type="radio" name="shiftCategory" value="secondHalf" onchange="handleCategoryChange()" class="peer sr-only">
                             <div class="text-center py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-white dark:peer-checked:bg-slate-700 peer-checked:text-indigo-600 dark:peer-checked:text-indigo-400 peer-checked:shadow-sm transition-all">Second Half</div>
                         </label>
@@ -225,7 +223,7 @@
         <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-6 border border-slate-200/80 dark:border-slate-800 flex flex-col">
             <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Active Crew Roster</h2>
-                <span class="text-xs text-slate-400 dark:text-slate-500">Toggle FH/SH inline</span>
+                <span id="crew-hint" class="text-xs text-slate-400 dark:text-slate-500">Toggle FH/SH inline</span>
             </div>
             
             <div class="flex-grow overflow-y-auto max-h-72 mb-5 border border-slate-200/80 dark:border-slate-800 rounded-xl">
@@ -233,7 +231,7 @@
                     <thead class="bg-slate-50 dark:bg-slate-800/80 sticky top-0 z-10">
                         <tr>
                             <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Name</th>
-                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Shift</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Category</th>
                             <th class="px-2 py-2.5 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-1/12">TSO</th>
                             <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-3/12">Prefer / Avoid</th>
                             <th class="px-4 py-2.5 text-right text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-2/12">Actions</th>
@@ -247,7 +245,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button onclick="generateRoster()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm text-sm tracking-wide transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    Generate 24-Slot Roster
+                    <span id="generate-btn-label">Generate 24-Slot Roster</span>
                 </button>
                 <button id="export-btn" onclick="exportPDF()" class="hidden w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm text-sm tracking-wide transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -271,13 +269,9 @@
         <div class="bg-slate-900 dark:bg-slate-950 px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
             <div>
                 <h2 class="text-base font-bold text-white tracking-tight">Daily Deployment Timeline</h2>
-                <p class="text-xs text-slate-400">24 discrete 30-minute intervals &middot; Color-coded by controller</p>
+                <p id="timeline-subtitle" class="text-xs text-slate-400">24 discrete 30-minute intervals &middot; Color-coded by controller</p>
             </div>
-            <div class="flex items-center gap-2 text-[11px] font-mono">
-                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">1330-1730 Common</span>
-                <span class="px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/60">1730-2130 FH Only</span>
-                <span class="px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">2130-0130 SH Only</span>
-            </div>
+            <div id="timeline-legend" class="flex items-center gap-2 text-[11px] font-mono"></div>
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800 border-collapse">
@@ -297,7 +291,75 @@
 </main>
 
 <script>
+    // --- Shift Configurations ---
+    const SHIFT_CONFIGS = {
+        morning: {
+            id: 'morning',
+            title: 'Morning Shift',
+            pdfTitle: 'Morning Shift Duty Roster (0130-0730 UTC)',
+            pdfFile: 'ATCO_Morning_Roster.pdf',
+            icon: '🌅',
+            subtitle: '6-Hour Shift Roster Engine',
+            windowLabel: '0130-0730 UTC',
+            startMins: 1 * 60 + 30, // 01:30 UTC
+            slots: 12,
+            hasSegregation: false,
+            requiredTsos: 1,
+            sample: [
+                { name: 'A', cat: 'firstHalf', tso: true },
+                { name: 'B', cat: 'firstHalf', tso: false },
+                { name: 'C', cat: 'firstHalf', tso: false },
+                { name: 'D', cat: 'firstHalf', tso: false },
+                { name: 'E', cat: 'firstHalf', tso: false }
+            ]
+        },
+        afternoon: {
+            id: 'afternoon',
+            title: 'Afternoon Shift',
+            pdfTitle: 'Afternoon Shift Duty Roster (0730-1330 UTC)',
+            pdfFile: 'ATCO_Afternoon_Roster.pdf',
+            icon: '☀️',
+            subtitle: '6-Hour Shift Roster Engine',
+            windowLabel: '0730-1330 UTC',
+            startMins: 7 * 60 + 30, // 07:30 UTC
+            slots: 12,
+            hasSegregation: false,
+            requiredTsos: 1,
+            sample: [
+                { name: 'A', cat: 'firstHalf', tso: true },
+                { name: 'B', cat: 'firstHalf', tso: false },
+                { name: 'C', cat: 'firstHalf', tso: false },
+                { name: 'D', cat: 'firstHalf', tso: false },
+                { name: 'E', cat: 'firstHalf', tso: false }
+            ]
+        },
+        night: {
+            id: 'night',
+            title: "Night's Watch",
+            pdfTitle: "Night's Watch Duty Roster (1330-0130 UTC)",
+            pdfFile: 'ATCO_Night_Roster.pdf',
+            icon: '🦉',
+            subtitle: '12-Hour Shift Roster Engine',
+            windowLabel: '1330-0130 UTC',
+            startMins: 13 * 60 + 30, // 13:30 UTC
+            slots: 24,
+            hasSegregation: true,
+            requiredTsos: 2,
+            sample: [
+                { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
+                { name: 'B', cat: 'firstHalf', tso: false },
+                { name: 'C', cat: 'firstHalf', tso: false },
+                { name: 'D', cat: 'firstHalf', tso: false },
+                { name: 'F', cat: 'secondHalf', tso: true },
+                { name: 'G', cat: 'secondHalf', tso: false },
+                { name: 'H', cat: 'secondHalf', tso: false },
+                { name: 'I', cat: 'secondHalf', tso: false }
+            ]
+        }
+    };
+
     // --- State & Constants ---
+    let activeShift = 'night';
     let atcos = [];
     let rosterGrid = [];
     let generationLogs = { fallbacks: 0, details: [] };
@@ -305,9 +367,22 @@
     let selectedPreferredSlots = new Set();
     const POSITIONS = ['TWR', 'SMC', 'CLD', 'TSO'];
     const DUMMY_COMBINED = { name: 'COMBINED', isDummy: true };
+
+    function getCfg() {
+        return SHIFT_CONFIGS[activeShift];
+    }
+
+    function detectCurrentShiftUTC() {
+        const now = new Date();
+        const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes();
+        if (utcMins >= 90 && utcMins < 450) return 'morning';     // 01:30 - 07:30 UTC
+        if (utcMins >= 450 && utcMins < 810) return 'afternoon';  // 07:30 - 13:30 UTC
+        return 'night';                                           // 13:30 - 01:30 UTC
+    }
     
     function showToast(message, type = 'warning') {
         const container = document.getElementById('toast-container');
+        if (!container) return;
         const colors = {
             warning: 'bg-amber-50 dark:bg-amber-950/90 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200',
             error: 'bg-rose-50 dark:bg-rose-950/90 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200',
@@ -321,7 +396,7 @@
     }
 
     function getSlotTimeRaw(index) {
-        let totalMins = 13 * 60 + 30 + (index * 30);
+        let totalMins = getCfg().startMins + (index * 30);
         let h = Math.floor(totalMins / 60) % 24;
         let m = totalMins % 60;
         return `${h.toString().padStart(2, '0')}${m.toString().padStart(2, '0')}`;
@@ -342,8 +417,90 @@
         return false;
     }
 
+    function isSoleTsoForSlot(atco, targetSlot, cfg) {
+        if (!atco.isTso || targetSlot >= cfg.slots) return false;
+        const isOnHalf = (cand, s) => {
+            if (!cfg.hasSegregation) return true;
+            if (s >= 8 && s <= 15) return cand.category === 'firstHalf';
+            if (s >= 16 && s <= 23) return cand.category === 'secondHalf';
+            return true;
+        };
+        if (!isOnHalf(atco, targetSlot)) return false;
+        const eligibleTsos = atcos.filter(c => c.isTso && c.category !== 'special' && isOnHalf(c, targetSlot));
+        return eligibleTsos.length <= 1;
+    }
+
+    // --- Shift Switcher ---
+    function switchShift(shiftId, isInitial = false) {
+        if (!SHIFT_CONFIGS[shiftId]) return;
+        if (!isInitial && shiftId === activeShift) return;
+
+        activeShift = shiftId;
+        const cfg = getCfg();
+
+        ['morning', 'afternoon', 'night'].forEach(id => {
+            const btn = document.getElementById(`tab-${id}`);
+            const isActive = id === activeShift;
+            btn.className = isActive
+                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm transition-all cursor-pointer'
+                : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all cursor-pointer';
+        });
+
+        document.getElementById('header-icon').textContent = cfg.icon;
+        document.getElementById('header-title').textContent = cfg.title;
+        document.getElementById('header-subtitle').textContent = cfg.subtitle;
+        document.getElementById('shift-window-pill').textContent = cfg.windowLabel;
+        document.getElementById('generate-btn-label').textContent = `Generate ${cfg.slots}-Slot Roster`;
+        document.getElementById('timeline-subtitle').textContent = `${cfg.slots} discrete 30-minute intervals · Color-coded by controller`;
+        document.getElementById('kpi-tso-req').textContent = `(${cfg.requiredTsos} req)`;
+        document.getElementById('kpi-split-label').textContent = cfg.hasSegregation ? 'FH / SH Split' : 'Regular / Special';
+        document.getElementById('crew-hint').textContent = cfg.hasSegregation ? 'Toggle FH/SH inline' : 'Full 6-hr shift crew';
+
+        const catGrid = document.getElementById('category-selector-grid');
+        const shWrap = document.getElementById('cat-second-half-wrap');
+        const primaryLabel = document.getElementById('cat-primary-label');
+        if (cfg.hasSegregation) {
+            catGrid.classList.remove('grid-cols-2');
+            catGrid.classList.add('grid-cols-3');
+            shWrap.classList.remove('hidden');
+            primaryLabel.textContent = 'First Half';
+        } else {
+            catGrid.classList.remove('grid-cols-3');
+            catGrid.classList.add('grid-cols-2');
+            shWrap.classList.add('hidden');
+            primaryLabel.textContent = 'Regular';
+        }
+        document.querySelector('input[name="shiftCategory"][value="firstHalf"]').checked = true;
+        document.getElementById('primary-tso').checked = false;
+
+        const legend = document.getElementById('timeline-legend');
+        legend.innerHTML = cfg.hasSegregation
+            ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">1330-1730 Common</span>
+               <span class="px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/60">1730-2130 FH Only</span>
+               <span class="px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">2130-0130 SH Only</span>`
+            : `<span class="px-2 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/60">${cfg.windowLabel} Full Shift</span>`;
+
+        selectedAvoidSlots.clear();
+        selectedPreferredSlots.clear();
+        atcos = cfg.sample.map(s => ({
+            id: Date.now().toString() + Math.random().toString(),
+            name: s.name,
+            category: s.cat,
+            isTso: s.tso,
+            avoidSlots: [],
+            preferredSlots: s.pref ? [...s.pref] : [],
+            preferredPosition: s.pos || null,
+            minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
+        }));
+
+        handleCategoryChange();
+        renderATCOList();
+        generateRoster();
+    }
+
     // --- Interactive Slot Grid Rendering ---
     function renderSlotGrids() {
+        const totalSlots = getCfg().slots;
         const isTso = document.getElementById('primary-tso').checked;
         const avoidGrid = document.getElementById('avoid-slots-grid');
         const prefGrid = document.getElementById('preferred-slots-grid');
@@ -351,7 +508,7 @@
         if (avoidGrid) {
             avoidGrid.classList.toggle('opacity-40', isTso);
             avoidGrid.classList.toggle('pointer-events-none', isTso);
-            avoidGrid.innerHTML = Array.from({ length: 24 }, (_, i) => {
+            avoidGrid.innerHTML = Array.from({ length: totalSlots }, (_, i) => {
                 const active = selectedAvoidSlots.has(i);
                 const cls = active
                     ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
@@ -362,7 +519,7 @@
         }
 
         if (prefGrid) {
-            prefGrid.innerHTML = Array.from({ length: 24 }, (_, i) => {
+            prefGrid.innerHTML = Array.from({ length: totalSlots }, (_, i) => {
                 const active = selectedPreferredSlots.has(i);
                 const cls = active
                     ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
@@ -399,36 +556,13 @@
         renderSlotGrids();
     }
 
-    // --- DOM Init & Auto-Load Sample ---
+    // --- DOM Init ---
     document.addEventListener('DOMContentLoaded', () => {
-        renderSlotGrids();
-
-        if (atcos.length === 0) {
-            const sampleSet = [
-                { name: 'A', cat: 'firstHalf', tso: true, pref: [0, 1], pos: 'CLD' },
-                { name: 'B', cat: 'firstHalf', tso: false },
-                { name: 'C', cat: 'firstHalf', tso: false },
-                { name: 'D', cat: 'firstHalf', tso: false },
-                { name: 'F', cat: 'secondHalf', tso: true },
-                { name: 'G', cat: 'secondHalf', tso: false },
-                { name: 'H', cat: 'secondHalf', tso: false },
-                { name: 'I', cat: 'secondHalf', tso: false }
-            ];
-
-            sampleSet.forEach(s => {
-                atcos.push({
-                    id: Date.now().toString() + Math.random().toString(),
-                    name: s.name,
-                    category: s.cat,
-                    isTso: s.tso,
-                    avoidSlots: [], 
-                    preferredSlots: s.pref || [], 
-                    preferredPosition: s.pos || null,
-                    minsWorked: 0, continuousSlots: 0, lastPosition: null, workedBlocks: []
-                });
-            });
-            renderATCOList();
-            generateRoster();
+        try {
+            switchShift(detectCurrentShiftUTC(), true);
+        } catch (err) {
+            console.error('Initialization error:', err);
+            showToast('Initialization error: ' + err.message, 'error');
         }
     });
 
@@ -495,7 +629,9 @@
             } else {
                 existingAtco.category = category;
                 existingAtco.isTso = isTso;
-                existingAtco.avoidSlots = [...new Set([...existingAtco.avoidSlots, ...avoidSlots])].sort((a, b) => a - b);
+                existingAtco.avoidSlots = isTso
+                    ? []
+                    : [...new Set([...existingAtco.avoidSlots, ...avoidSlots])].sort((a, b) => a - b);
             }
             showToast(`Updated and merged profile for ${name}.`, "success");
         } else {
@@ -521,6 +657,7 @@
     }
 
     function toggleShift(id) {
+        if (!getCfg().hasSegregation) return;
         let atco = atcos.find(a => a.id === id);
         if (atco && atco.category !== 'special') {
             atco.category = atco.category === 'firstHalf' ? 'secondHalf' : 'firstHalf';
@@ -529,15 +666,24 @@
     }
 
     function updateKPIs() {
-        const fh = atcos.filter(a => a.category === 'firstHalf').length;
-        const sh = atcos.filter(a => a.category === 'secondHalf').length;
+        const cfg = getCfg();
         const tsos = atcos.filter(a => a.isTso).length;
         document.getElementById('kpi-total').textContent = atcos.length;
-        document.getElementById('kpi-split').textContent = `${fh} / ${sh}`;
         document.getElementById('kpi-tso').textContent = tsos;
+
+        if (cfg.hasSegregation) {
+            const fh = atcos.filter(a => a.category === 'firstHalf').length;
+            const sh = atcos.filter(a => a.category === 'secondHalf').length;
+            document.getElementById('kpi-split').textContent = `${fh} / ${sh}`;
+        } else {
+            const reg = atcos.filter(a => a.category !== 'special').length;
+            const spec = atcos.filter(a => a.category === 'special').length;
+            document.getElementById('kpi-split').textContent = `${reg} / ${spec}`;
+        }
     }
 
     function renderATCOList() {
+        const cfg = getCfg();
         const tbody = document.getElementById('atco-list-body');
         const emptyState = document.getElementById('empty-state');
         updateKPIs();
@@ -553,6 +699,11 @@
             let badge = '';
             if (atco.category === 'special') {
                 badge = '<span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300">Special</span>';
+            } else if (!cfg.hasSegregation) {
+                badge = '<span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">Regular</span>';
+                if (atco.preferredSlots.length > 0) {
+                    badge += ' <span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 ml-1">+ Special</span>';
+                }
             } else {
                 const isFH = atco.category === 'firstHalf';
                 badge = `<span class="px-2 py-0.5 inline-flex text-[11px] font-semibold rounded-md ${isFH ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-300'}">${isFH ? 'First Half' : 'Second Half'}</span>`;
@@ -576,7 +727,7 @@
             else if (atco.avoidSlots.length > 0) slotsClass = 'text-rose-600 dark:text-rose-400';
             
             let toggleBtn = '';
-            if (atco.category !== 'special') {
+            if (cfg.hasSegregation && atco.category !== 'special') {
                 let isSecondHalf = atco.category === 'secondHalf';
                 toggleBtn = `
                     <button onclick="toggleShift('${atco.id}')" title="Swap First/Second Half" class="relative inline-flex items-center h-5 w-11 rounded-full transition-colors focus:outline-none cursor-pointer ${isSecondHalf ? 'bg-indigo-500' : 'bg-blue-500'}">
@@ -608,7 +759,10 @@
     function generateRoster() {
         if (atcos.length === 0) return showToast("Add at least one ATCO before generating.", "error");
 
-        rosterGrid = Array.from({length: 24}, () => ({ TWR: null, SMC: null, CLD: null, TSO: null }));
+        const cfg = getCfg();
+        const totalSlots = cfg.slots;
+
+        rosterGrid = Array.from({length: totalSlots}, () => ({ TWR: null, SMC: null, CLD: null, TSO: null }));
         generationLogs = { fallbacks: 0, details: [] };
         
         atcos.forEach(a => {
@@ -617,14 +771,17 @@
             a.lastPosition = null;
         });
 
-        let fhNonTso = atcos.filter(a => a.category === 'firstHalf' && !a.isTso && a.category !== 'special').length;
-        let shNonTso = atcos.filter(a => a.category === 'secondHalf' && !a.isTso && a.category !== 'special').length;
+        let fhNonTso = atcos.filter(a => a.category === 'firstHalf' && !a.isTso).length;
+        let shNonTso = atcos.filter(a => a.category === 'secondHalf' && !a.isTso).length;
+        let totalNonTso = atcos.filter(a => a.category !== 'special' && !a.isTso).length;
 
-        for (let slot = 0; slot < 24; slot++) {
-            let activeNonTso = 0;
-            if (slot >= 0 && slot <= 7) activeNonTso = fhNonTso + shNonTso;
-            else if (slot >= 8 && slot <= 15) activeNonTso = fhNonTso;
-            else activeNonTso = shNonTso;
+        for (let slot = 0; slot < totalSlots; slot++) {
+            let activeNonTso = totalNonTso;
+            if (cfg.hasSegregation) {
+                if (slot >= 0 && slot <= 7) activeNonTso = fhNonTso + shNonTso;
+                else if (slot >= 8 && slot <= 15) activeNonTso = fhNonTso;
+                else activeNonTso = shNonTso;
+            }
 
             let combineSmcCld = activeNonTso <= 3;
             
@@ -687,8 +844,10 @@
                     if (a.lastPosition !== null && a.lastPosition !== pos && a.continuousSlots > 0) legalBreak = false;
                     
                     let isWrongHalf = false;
-                    if (slot >= 8 && slot <= 15 && a.category === 'secondHalf') isWrongHalf = true;
-                    if (slot >= 16 && slot <= 23 && a.category === 'firstHalf') isWrongHalf = true;
+                    if (cfg.hasSegregation) {
+                        if (slot >= 8 && slot <= 15 && a.category === 'secondHalf') isWrongHalf = true;
+                        if (slot >= 16 && slot <= 23 && a.category === 'firstHalf') isWrongHalf = true;
+                    }
 
                     if (a.lastPosition === pos && legalHours) score -= 10000; 
 
@@ -699,7 +858,19 @@
                         if (a.continuousSlots >= 4)  score += 30000;   
                     }
 
-                    if (pos !== 'TSO' && a.isTso) score += 100000;
+                    // Patch 1: Protect sole on-half TSO (current or upcoming slot) from being pulled onto standard consoles
+                    if (pos !== 'TSO' && a.isTso) {
+                        if (isSoleTsoForSlot(a, slot, cfg) || isSoleTsoForSlot(a, slot + 1, cfg)) {
+                            score += 8000000;
+                        } else {
+                            score += 100000;
+                        }
+                    }
+
+                    // Patch 2: 1-slot lookahead rest before a merged employee's Special Duty on a different position
+                    if (a.preferredSlots.includes(slot + 1) && a.preferredPosition !== pos) {
+                        score += 1500000;
+                    }
 
                     let avoids = a.avoidSlots.includes(slot);
                     if (avoids) score += 500000;            
@@ -767,13 +938,15 @@
     }
 
     function renderRosterUI() {
+        const cfg = getCfg();
+        const totalSlots = cfg.slots;
         const tbody = document.getElementById('roster-table-body');
         tbody.innerHTML = '';
         let skipMap = {};
         
-        for (let r = 0; r < 24; r++) {
+        for (let r = 0; r < totalSlots; r++) {
             let tr = document.createElement('tr');
-            const isShiftBoundary = (r === 8 || r === 16);
+            const isShiftBoundary = cfg.hasSegregation && (r === 8 || r === 16);
             tr.className = `${r % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/70 dark:bg-slate-900/60'} ${isShiftBoundary ? 'border-t-2 border-t-blue-500/60 dark:border-t-blue-400/50' : ''}`;
             
             let tdTime = document.createElement('td');
@@ -792,7 +965,7 @@
                 
                 if (atco) {
                     let span = 1;
-                    for (let nextR = r + 1; nextR < 24; nextR++) {
+                    for (let nextR = r + 1; nextR < totalSlots; nextR++) {
                         if (rosterGrid[nextR][pos] === atco) {
                             span++;
                             skipMap[`${nextR},${c}`] = true;
@@ -831,14 +1004,15 @@
     }
 
     function calculateViewData() {
+        const totalSlots = getCfg().slots;
         atcos.forEach(a => a.workedBlocks = []);
         const order = ['TWR', 'SMC', 'CLD', 'TSO'];
         
         for (let a of atcos) {
             for (let pos of order) {
                 let startSlot = -1;
-                for (let r = 0; r <= 24; r++) {
-                    let isWorking = r < 24 && rosterGrid[r][pos] === a;
+                for (let r = 0; r <= totalSlots; r++) {
+                    let isWorking = r < totalSlots && rosterGrid[r][pos] === a;
                     if (isWorking && startSlot === -1) startSlot = r;
                     else if (!isWorking && startSlot !== -1) {
                         a.workedBlocks.push({ pos, start: getSlotTimeRaw(startSlot), end: getSlotTimeRaw(r), startIndex: startSlot });
@@ -862,10 +1036,13 @@
     }
 
     function exportPDF() {
+        if (!window.jspdf) return showToast("PDF library not loaded. Check your internet connection.", "error");
+        const cfg = getCfg();
+        const totalSlots = cfg.slots;
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
         
-        doc.setFontSize(16); doc.text("Night's Watch Duty Roster", 14, 15);
+        doc.setFontSize(16); doc.text(cfg.pdfTitle, 14, 15);
         
         const now = new Date();
         const day = String(now.getDate()).padStart(2, '0');
@@ -882,7 +1059,7 @@
         const order = ['TWR', 'SMC', 'CLD', 'TSO'];
         let body = [], skipMap = {};
 
-        for (let r = 0; r < 24; r++) {
+        for (let r = 0; r < totalSlots; r++) {
             let row = [getSlotTimeRange(r)];
             for (let c = 0; c < 4; c++) {
                 if (skipMap[`${r},${c}`]) continue;
@@ -890,7 +1067,7 @@
                 
                 if (atco) {
                     let span = 1;
-                    for (let nextR = r + 1; nextR < 24; nextR++) {
+                    for (let nextR = r + 1; nextR < totalSlots; nextR++) {
                         if (rosterGrid[nextR][pos] === atco) { span++; skipMap[`${nextR},${c}`] = true; } else break;
                     }
                     if (atco.isDummy) {
@@ -909,7 +1086,7 @@
         doc.setFontSize(14); doc.setTextColor(0); doc.text("ATCO Deployment Summary", 14, finalY);
         
         let summaryBody = atcos.map(a => {
-            let catText = a.category === 'firstHalf' ? 'FIRST HALF' : a.category === 'secondHalf' ? 'SECOND HALF' : 'SPECIAL';
+            let catText = a.category === 'special' ? 'SPECIAL' : (!cfg.hasSegregation ? 'REGULAR' : (a.category === 'firstHalf' ? 'FIRST HALF' : 'SECOND HALF'));
             if (a.category !== 'special' && a.preferredSlots.length > 0) catText += ' + SPECIAL';
             return [
                 a.name, 
@@ -920,7 +1097,7 @@
         });
 
         doc.autoTable({ startY: finalY + 5, head: [['ATCO Name', 'Category', 'Total Load', 'Assigned Blocks']], body: summaryBody, theme: 'striped', styles: { fontSize: 8, cellPadding: 2 }, headStyles: { fillColor: [70, 70, 100] } });
-        doc.save('ATCO_Duty_Roster.pdf');
+        doc.save(cfg.pdfFile);
     }
 </script>
 
